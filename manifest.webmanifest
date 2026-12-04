@@ -1,0 +1,20 @@
+{
+  "name": "Sistema de Préstamos",
+  "short_name": "Préstamos",
+  "description": "Control de préstamos, rentas y mora con interés EA",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f0f2f5",
+  "theme_color": "#1a73e8",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
