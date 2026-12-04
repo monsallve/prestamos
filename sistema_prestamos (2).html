@@ -1,0 +1,4604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a73e8">
+  <meta name="description" content="Sistema de control de préstamos, rentas y mora con interés EA">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Préstamos">
+  <title>Sistema Profesional de Préstamos</title>
+  <link rel="manifest" id="app-manifest">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f0f2f5;
+      --card: #ffffff;
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --success: #0d904f;
+      --danger: #d93025;
+      --warning: #f9ab00;
+      --text: #202124;
+      --muted: #5f6368;
+      --border: #dadce0;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .app { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    header.app-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .badge-ok { background: #e6f4ea; color: var(--success); }
+    .badge-warn { background: #fef7e0; color: #b06000; }
+    .badge-danger { background: #fce8e6; color: var(--danger); }
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 18px; margin-bottom: 16px;
+    }
+    .card h2, .card h3 { margin-bottom: 12px; font-size: 1.1rem; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 700px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.95rem; background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,115,232,.15);
+    }
+    .form-row { margin-bottom: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border: none; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer;
+      transition: background .15s, transform .1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline {
+      background: #fff; border: 1px solid var(--border); color: var(--text);
+    }
+    .btn-outline:hover { background: #f8f9fa; }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid var(--border); padding: 8px 10px; text-align: left;
+    }
+    th { background: #f8f9fa; font-weight: 600; white-space: nowrap; }
+    tr:hover td { background: #fafafa; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .stat-card {
+      background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+      color: #fff; border-radius: var(--radius); padding: 16px;
+    }
+    .stat-card.green { background: linear-gradient(135deg, #0d904f 0%, #0a6b3a 100%); }
+    .stat-card.orange { background: linear-gradient(135deg, #f9ab00 0%, #c47d00 100%); }
+    .stat-card.red { background: linear-gradient(135deg, #d93025 0%, #a50e0e 100%); }
+    .stat-card .label { font-size: 0.8rem; opacity: .9; }
+    .stat-card .value { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .hidden { display: none !important; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .back-btn { margin-bottom: 12px; }
+    .loan-card {
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 12px; background: #fafbfc;
+    }
+    .loan-card h4 { margin-bottom: 8px; }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.45);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; padding: 16px;
+    }
+    .modal {
+      background: #fff; border-radius: var(--radius); max-width: 560px;
+      width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.2);
+    }
+    .modal h3 { margin-bottom: 14px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+    .amort-table-wrap { overflow-x: auto; margin-top: 12px; }
+    .note {
+      background: #e8f0fe; border-left: 4px solid var(--primary);
+      padding: 10px 12px; border-radius: 0 8px 8px 0; font-size: 0.85rem;
+      margin: 10px 0;
+    }
+    .note.warn { background: #fef7e0; border-color: var(--warning); }
+    .note.danger { background: #fce8e6; border-color: var(--danger); }
+    .empty { text-align: center; padding: 30px; color: var(--muted); }
+    .chip {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      background: #e8eaed; font-size: 0.75rem; margin-right: 4px; margin-bottom: 4px;
+    }
+    .chip-mora { background: #fce8e6; color: var(--danger); }
+    .check-group { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 6px; }
+    .check-group label { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--text); cursor: pointer; }
+    .check-group input { width: auto; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- ========== VISTA PRINCIPAL ========== -->
+  <div id="view-main" class="view active">
+    <header class="app-header">
+      <h1>📊 Sistema de Préstamos</h1>
+      <div class="btn-group">
+        <button class="btn btn-outline btn-sm" onclick="abrirModalPrestamista()">✏️ Mis datos</button>
+        <button class="btn btn-outline btn-sm" onclick="exportarDatos()" title="Descargar respaldo JSON de todos tus datos">⬇️ Exportar datos</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('input-importar').click()" title="Cargar un respaldo JSON en este navegador">⬆️ Importar datos</button>
+        <input type="file" id="input-importar" accept=".json,application/json" class="hidden" onchange="importarDatosArchivo(event)">
+        <button class="btn btn-outline btn-sm" onclick="importarDatosAntiguos(true)" title="Recuperar clientes del historial anterior del navegador">↩️ Recuperar datos</button>
+        <button class="btn btn-outline btn-sm" onclick="abrirSimulador()">🧮 Simulador</button>
+        <button class="btn btn-outline btn-sm" onclick="abrirReporteMensual()">📈 Reporte mensual</button>
+        <button class="btn btn-outline btn-sm" onclick="abrirHistorialCambios()">📝 Historial</button>
+        <button class="btn btn-primary btn-sm" onclick="abrirModalCliente()">+ Cliente</button>
+      </div>
+    </header>
+
+    <div id="resumen-global" style="margin-bottom:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
+      <div class="stat-card">
+        <div class="label">Capital invertido</div>
+        <div class="value" id="stat-capital">$0</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="label">Intereses por cobrar</div>
+        <div class="value" id="stat-intereses">$0</div>
+      </div>
+      <div class="stat-card red">
+        <div class="label">Mora por cobrar</div>
+        <div class="value" id="stat-mora">$0</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg,#6a1b9a 0%,#4a148c 100%);">
+        <div class="label">Rentas por cobrar</div>
+        <div class="value" id="stat-rentas">$0</div>
+      </div>
+      <div class="stat-card green">
+        <div class="label">Total por cobrar</div>
+        <div class="value" id="stat-total">$0</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="card" style="margin-bottom:0;">
+        <h3>⏰ Vence esta semana</h3>
+        <div id="panel-recordatorios" class="muted">Cargando…</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <h3>⚠️ Atrasados / morosos</h3>
+        <div id="panel-morosos" class="muted">Cargando…</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Clientes</h2>
+      <div id="lista-clientes"></div>
+    </div>
+  </div>
+
+  <!-- ========== VISTA CLIENTE ========== -->
+  <div id="view-cliente" class="view">
+    <button class="btn btn-outline back-btn" onclick="irAMain()">← Volver a lista</button>
+    <header class="app-header">
+      <div>
+        <h1 id="cliente-titulo">Cliente</h1>
+        <p class="muted" id="cliente-subtitulo"></p>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-outline btn-sm" onclick="editarClienteActual()">✏️ Editar</button>
+        <button class="btn btn-outline btn-sm" onclick="descargarEstadoCuentaCliente()">📄 Estado de cuenta</button>
+        <button class="btn btn-outline btn-sm" onclick="compartirWhatsAppCliente()" title="Enviar resumen por WhatsApp">💬 WhatsApp</button>
+        <button class="btn btn-primary btn-sm" onclick="abrirModalPrestamo()">+ Préstamo</button>
+        <button class="btn btn-success btn-sm" onclick="abrirModalRenta()">+ Renta</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <h3>Préstamos del cliente</h3>
+      <div id="lista-prestamos"></div>
+    </div>
+
+    <div class="card">
+      <h3>Rentas del cliente</h3>
+      <div id="lista-rentas"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+
+<script>
+/* =========================================================
+   SISTEMA DE PRÉSTAMOS v2.1
+   - Persistencia localStorage (prestamos_v2)
+   - Migración desde clientes_auto
+   - Migrar préstamos entre clientes
+   - Calendarios: mensual, quincenal, días fijos, semanal
+   - Intereses de mora (fijo o %)
+   ========================================================= */
+
+const STORAGE_KEY = 'prestamos_v2';
+const OLD_KEY = 'clientes_auto';
+
+const formatoCOP = new Intl.NumberFormat('es-CO', {
+  style: 'currency',
+  currency: 'COP',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0
+});
+
+const DIAS_SEMANA = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+
+let estado = {
+  prestamista: { nombre: '', telefono: '', documento: '', direccion: '', email: '' },
+  clientes: []
+};
+
+let clienteActualId = null;
+let prestamoEditandoId = null;
+
+/* ---------- Persistencia ---------- */
+function guardar() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+}
+
+function cargar() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try {
+      estado = JSON.parse(raw);
+      if (!estado.prestamista) estado.prestamista = { nombre:'', telefono:'', documento:'', direccion:'', email:'' };
+      if (!Array.isArray(estado.clientes)) estado.clientes = [];
+      estado.clientes.forEach(normalizarCliente);
+    } catch (e) {
+      console.warn('Error parseando datos v2', e);
+      estado = {
+        prestamista: { nombre:'', telefono:'', documento:'', direccion:'', email:'' },
+        clientes: []
+      };
+    }
+  }
+  // Si no hay clientes en v2, intentar recuperar de la versión anterior (clientes_auto)
+  if (!estado.clientes || estado.clientes.length === 0) {
+    const migrados = migrarDesdeV1(false);
+    if (migrados > 0) {
+      console.log('Datos recuperados de clientes_auto:', migrados);
+    }
+  }
+}
+
+/** Descargar respaldo completo (prestamista + clientes + préstamos + rentas) */
+function exportarDatos() {
+  try {
+    const payload = {
+      version: 2,
+      exportadoEn: new Date().toISOString(),
+      origen: 'sistema_prestamos',
+      prestamista: estado.prestamista || {},
+      clientes: estado.clientes || [],
+      historial: estado.historial || []
+    };
+    const texto = JSON.stringify(payload, null, 2);
+    const blob = new Blob([texto], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const fecha = hoy().replace(/-/g, '');
+    a.href = url;
+    a.download = `respaldo_prestamos_${fecha}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    console.error(err);
+    alert('No se pudo exportar: ' + (err.message || err));
+  }
+}
+
+/** Cargar un archivo JSON de respaldo en este navegador */
+function importarDatosArchivo(ev) {
+  const file = ev.target && ev.target.files && ev.target.files[0];
+  // permitir volver a elegir el mismo archivo después
+  if (ev.target) ev.target.value = '';
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function () {
+    try {
+      const raw = String(reader.result || '');
+      const data = JSON.parse(raw);
+
+      let prestamista = null;
+      let clientes = null;
+
+      // Formato de exportación de esta app
+      if (data && Array.isArray(data.clientes)) {
+        prestamista = data.prestamista || null;
+        clientes = data.clientes;
+      }
+      // Solo el objeto estado
+      else if (data && Array.isArray(data) === false && Array.isArray(data.clientes) === false && data.prestamista && data.clientes) {
+        prestamista = data.prestamista;
+        clientes = data.clientes;
+      }
+      // Array plano estilo clientes_auto
+      else if (Array.isArray(data)) {
+        clientes = data.map((c, idx) => {
+          // ya migrado (tiene prestamos)
+          if (Array.isArray(c.prestamos) || Array.isArray(c.rentas)) {
+            return c;
+          }
+          // formato viejo
+          const capital = typeof c.capital === 'number' ? c.capital : (parseFloat(c.monto) || 0);
+          const intereses = typeof c.intereses === 'number' ? c.intereses : 0;
+          const montoTotal = (c.monto != null && c.monto !== '') ? parseFloat(c.monto) : (capital + intereses);
+          const pagado = parseFloat(c.pagado) || 0;
+          const baseId = typeof c.id === 'number' ? c.id : (Date.now() + idx);
+          return {
+            id: baseId,
+            nombre: c.cliente || c.nombre || 'Sin nombre',
+            telefono: c.telefono || '',
+            documento: c.documento || '',
+            prestamos: [{
+              id: baseId + 1,
+              descripcion: 'Préstamo importado',
+              capital: capital || montoTotal,
+              intereses,
+              montoTotal: montoTotal || capital,
+              tipoInteres: intereses > 0 ? 'fijo_distribuido' : 'sin_interes',
+              tasaEA: 0,
+              mostrarTasa: false,
+              periodicidad: 'mensual',
+              diasFijos: [],
+              diaSemana: 1,
+              numCuotas: parseInt(c.cuotas, 10) || 1,
+              valorCuota: parseFloat(c.valorCuota) || montoTotal || capital,
+              fechaInicio: c.fechaPago || '',
+              fechaProximoPago: c.fechaPago || '',
+              pagado,
+              mora: { activa: false, tipo: 'porcentaje', valor: 0, desde: '' },
+              moraAcumulada: 0,
+              cuotasDetalle: [],
+              movimientos: [],
+              migrado: true
+            }],
+            rentas: []
+          };
+        });
+      } else {
+        alert('El archivo no tiene un formato reconocido de respaldo.');
+        return;
+      }
+
+      if (!Array.isArray(clientes)) {
+        alert('El archivo no contiene lista de clientes.');
+        return;
+      }
+
+      const nActual = (estado.clientes || []).length;
+      const msg = nActual > 0
+        ? `Vas a reemplazar los ${nActual} cliente(s) de este navegador por los ${clientes.length} del archivo.\n\n¿Continuar?`
+        : `Se importarán ${clientes.length} cliente(s) en este navegador.\n\n¿Continuar?`;
+      if (!confirm(msg)) return;
+
+      if (prestamista && typeof prestamista === 'object') {
+        estado.prestamista = {
+          nombre: prestamista.nombre || '',
+          telefono: prestamista.telefono || '',
+          documento: prestamista.documento || '',
+          direccion: prestamista.direccion || '',
+          email: prestamista.email || ''
+        };
+      }
+      estado.clientes = clientes;
+      estado.clientes.forEach(normalizarCliente);
+      if (Array.isArray(data.historial)) estado.historial = data.historial;
+      else if (!Array.isArray(estado.historial)) estado.historial = [];
+      registrarCambio('Importación de respaldo: ' + estado.clientes.length + ' cliente(s)');
+      guardar();
+      clienteActualId = null;
+      irAMain();
+      alert('Importación completada: ' + estado.clientes.length + ' cliente(s).');
+    } catch (err) {
+      console.error(err);
+      alert('No se pudo leer el archivo JSON: ' + (err.message || err));
+    }
+  };
+  reader.onerror = function () {
+    alert('Error al leer el archivo.');
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+/** Importar forzado desde clientes_auto (útil si v2 quedó vacío o incompleto) */
+function importarDatosAntiguos(forzar) {
+  const n = migrarDesdeV1(!!forzar);
+  if (n > 0) {
+    alert('Se importaron ' + n + ' cliente(s) desde los datos guardados anteriormente.');
+    renderMain();
+  } else {
+    // Diagnóstico: mostrar qué claves hay
+    const tieneOld = !!localStorage.getItem(OLD_KEY);
+    const tieneV2 = !!localStorage.getItem(STORAGE_KEY);
+    let msg = 'No se encontraron clientes para importar en la clave "' + OLD_KEY + '".\n\n';
+    msg += 'Estado del navegador:\n';
+    msg += '- ' + OLD_KEY + ': ' + (tieneOld ? 'existe' : 'NO existe') + '\n';
+    msg += '- ' + STORAGE_KEY + ': ' + (tieneV2 ? 'existe' : 'NO existe') + '\n\n';
+    msg += 'Si abriste el archivo desde otra carpeta, otro navegador o en modo incógnito, el historial no se comparte.\n';
+    msg += 'Abre el HTML en el mismo navegador y la misma forma en que lo usabas antes.';
+    alert(msg);
+  }
+}
+
+function normalizarPrestamo(p) {
+  if (!p.periodicidad) p.periodicidad = 'mensual';
+  if (p.diasFijos == null) p.diasFijos = [];
+  if (p.diaSemana == null) p.diaSemana = 1; // lunes
+  if (p.mora == null) {
+    p.mora = { activa: false, tipo: 'porcentaje', valor: 0, desde: '' };
+  }
+  if (p.moraAcumulada == null) p.moraAcumulada = 0;
+  if (!Array.isArray(p.movimientos)) p.movimientos = [];
+  if (!Array.isArray(p.cuotasDetalle)) p.cuotasDetalle = [];
+  if (p.fechasPagoManual != null && !Array.isArray(p.fechasPagoManual)) p.fechasPagoManual = null;
+}
+
+function normalizarRenta(r) {
+  if (!r.periodicidad) r.periodicidad = 'mensual';
+  if (r.diaSemana == null) r.diaSemana = 1;
+  if (r.diasFijos == null) r.diasFijos = [];
+  if (!Array.isArray(r.movimientos)) r.movimientos = [];
+  if (!Array.isArray(r.periodosDetalle)) r.periodosDetalle = [];
+  if (r.pagado == null) r.pagado = 0;
+  if (r.periodosCobrados == null) r.periodosCobrados = 0;
+  if (r.activa == null) r.activa = true;
+}
+
+function normalizarCliente(c) {
+  if (!Array.isArray(c.prestamos)) c.prestamos = [];
+  if (!Array.isArray(c.rentas)) c.rentas = [];
+  c.prestamos.forEach(normalizarPrestamo);
+  c.rentas.forEach(normalizarRenta);
+}
+
+/**
+ * Migra desde clientes_auto.
+ * @param {boolean} forzar - si true, reemplaza clientes actuales; si false, solo cuando no hay clientes
+ * @returns {number} cantidad importada
+ */
+function migrarDesdeV1(forzar) {
+  const old = localStorage.getItem(OLD_KEY);
+  if (!old) return 0;
+  try {
+    const lista = JSON.parse(old);
+    if (!Array.isArray(lista) || !lista.length) return 0;
+
+    if (!forzar && estado.clientes && estado.clientes.length > 0) return 0;
+
+    const convertidos = lista.map((c, idx) => {
+      const capital = typeof c.capital === 'number' ? c.capital : (parseFloat(c.monto) || 0);
+      const intereses = typeof c.intereses === 'number' ? c.intereses : 0;
+      const montoTotal = (c.monto != null && c.monto !== '') ? parseFloat(c.monto) : (capital + intereses);
+      const pagado = parseFloat(c.pagado) || 0;
+      const baseId = typeof c.id === 'number' ? c.id : (Date.now() + idx);
+      const p = {
+        id: baseId + 1,
+        descripcion: 'Préstamo migrado',
+        capital: capital || montoTotal,
+        intereses,
+        montoTotal: montoTotal || capital,
+        tipoInteres: intereses > 0 ? 'fijo_distribuido' : 'sin_interes',
+        tasaEA: 0, mostrarTasa: false,
+        periodicidad: 'mensual',
+        diasFijos: [],
+        diaSemana: 1,
+        numCuotas: parseInt(c.cuotas, 10) || 1,
+        valorCuota: parseFloat(c.valorCuota) || montoTotal || capital,
+        fechaInicio: c.fechaPago || '',
+        fechaProximoPago: c.fechaPago || '',
+        pagado,
+        mora: { activa: false, tipo: 'porcentaje', valor: 0, desde: '' },
+        moraAcumulada: 0,
+        cuotasDetalle: [],
+        movimientos: pagado > 0 ? [{
+          id: baseId + 2,
+          fechaPago: c.fechaPago || new Date().toISOString().slice(0,10),
+          monto: pagado,
+          tipo: 'pago',
+          nota: 'Migrado desde versión anterior',
+          fechaGeneracion: new Date().toISOString(),
+          moraIncluida: 0
+        }] : [],
+        migrado: true
+      };
+      normalizarPrestamo(p);
+      const cli = {
+        id: baseId,
+        nombre: c.cliente || c.nombre || 'Sin nombre',
+        telefono: c.telefono || '',
+        documento: c.documento || '',
+        prestamos: [p],
+        rentas: []
+      };
+      normalizarCliente(cli);
+      return cli;
+    });
+
+    estado.clientes = convertidos;
+    guardar();
+    console.log('Migración completada:', convertidos.length, 'clientes');
+    return convertidos.length;
+  } catch (e) {
+    console.warn('Error migración', e);
+    return 0;
+  }
+}
+
+/* ---------- Utilidades ---------- */
+function uid() { return Date.now() + Math.floor(Math.random() * 10000); }
+function parseNum(v) {
+  const n = parseFloat(String(v).replace(/[^\d.-]/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+function hoy() { return new Date().toISOString().slice(0, 10); }
+function fechaValida(str) {
+  if (!str || typeof str !== 'string') return false;
+  const d = new Date(str + 'T12:00:00');
+  return !isNaN(d.getTime());
+}
+function formatFecha(f) {
+  if (!f) return '—';
+  try {
+    const d = new Date(f + 'T12:00:00');
+    return d.toLocaleDateString('es-CO', { day:'2-digit', month:'2-digit', year:'numeric' });
+  } catch { return f; }
+}
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function getCliente(id) {
+  if (id == null || id === '') return null;
+  return estado.clientes.find(c => c.id == id || String(c.id) === String(id)) || null;
+}
+function getPrestamo(clienteId, prestamoId) {
+  const c = getCliente(clienteId);
+  if (!c) return null;
+  return (c.prestamos || []).find(p => p.id == prestamoId || String(p.id) === String(prestamoId)) || null;
+}
+function getRenta(clienteId, rentaId) {
+  const c = getCliente(clienteId);
+  if (!c) return null;
+  return (c.rentas || []).find(r => r.id == rentaId || String(r.id) === String(rentaId)) || null;
+}
+
+/* ---------- Calendario de pagos ---------- */
+function etiquetaPeriodicidad(p) {
+  switch (p.periodicidad) {
+    case 'semanal':
+      return `Semanal (${DIAS_SEMANA[p.diaSemana ?? 1]})`;
+    case 'dias_fijos': {
+      const dias = (p.diasFijos || []).slice().sort((a,b)=>a-b);
+      return dias.length ? `Días ${dias.join(' y ')} de cada mes` : 'Días fijos (sin definir)';
+    }
+    case 'quincenal': return 'Quincenal';
+    default: return 'Mensual';
+  }
+}
+
+/** Genera las N fechas de pago a partir de fechaInicio según la periodicidad del préstamo */
+function generarFechasPago(p, cantidad) {
+  const n = Math.max(1, cantidad || p.numCuotas || 1);
+
+  // Fechas manuales por cuota (prioridad sobre el calendario automático)
+  if (Array.isArray(p.fechasPagoManual) && p.fechasPagoManual.length) {
+    const manual = p.fechasPagoManual
+      .map(f => (f && String(f).slice(0, 10)) || '')
+      .filter(f => fechaValida(f));
+    if (manual.length) {
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        out.push(manual[i] || manual[manual.length - 1]);
+      }
+      return out;
+    }
+  }
+
+  const inicio = p.fechaInicio ? new Date(p.fechaInicio + 'T12:00:00') : new Date();
+  const fechas = [];
+
+  if (p.periodicidad === 'semanal') {
+    const targetDow = p.diaSemana ?? 1; // 0=dom … 6=sáb
+    let d = new Date(inicio);
+    // primera fecha >= inicio que caiga en ese día de la semana
+    const diff = (targetDow - d.getDay() + 7) % 7;
+    if (diff > 0) d.setDate(d.getDate() + diff);
+    // si el inicio ya es ese día, la 1ª cuota puede ser la semana siguiente o la misma; usamos la misma si es el día exacto
+    for (let i = 0; i < n; i++) {
+      const f = new Date(d);
+      f.setDate(d.getDate() + i * 7);
+      fechas.push(f.toISOString().slice(0,10));
+    }
+  } else if (p.periodicidad === 'dias_fijos') {
+    let dias = (p.diasFijos || []).filter(x => x >= 1 && x <= 31).sort((a,b)=>a-b);
+    if (!dias.length) dias = [15, 30]; // fallback
+    let year = inicio.getFullYear();
+    let month = inicio.getMonth(); // 0-11
+    // Empezar desde el mes de inicio; solo tomar fechas >= inicio
+    let count = 0;
+    let safety = 0;
+    while (count < n && safety < 500) {
+      safety++;
+      for (const dia of dias) {
+        // Ajustar día si el mes no lo tiene (ej. 31 en feb)
+        const lastDay = new Date(year, month + 1, 0).getDate();
+        const day = Math.min(dia, lastDay);
+        const f = new Date(year, month, day, 12, 0, 0);
+        if (f >= inicio || (f.toDateString() === inicio.toDateString())) {
+          // si es el mismo día del inicio o posterior
+          if (f.getTime() >= inicio.getTime() - 12*3600*1000) {
+            fechas.push(f.toISOString().slice(0,10));
+            count++;
+            if (count >= n) break;
+          }
+        }
+      }
+      month++;
+      if (month > 11) { month = 0; year++; }
+    }
+  } else if (p.periodicidad === 'quincenal') {
+    let d = new Date(inicio);
+    for (let i = 1; i <= n; i++) {
+      const f = new Date(d);
+      f.setDate(d.getDate() + 15 * i);
+      fechas.push(f.toISOString().slice(0,10));
+    }
+  } else {
+    // mensual: mismo día del mes, o último día si no existe
+    const dayOfMonth = inicio.getDate();
+    for (let i = 1; i <= n; i++) {
+      const f = new Date(inicio.getFullYear(), inicio.getMonth() + i, 1, 12, 0, 0);
+      const last = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate();
+      f.setDate(Math.min(dayOfMonth, last));
+      fechas.push(f.toISOString().slice(0,10));
+    }
+  }
+  return fechas;
+}
+
+/* ---------- Mora ---------- */
+/**
+ * Mora pendiente.
+ * - fijo: valor fijo en pesos (una vez desde la fecha)
+ * - porcentaje: % simple sobre el saldo (una vez)
+ * - ea_diario: interés efectivo anual día a día sobre el saldo
+ *   mora = saldo * ((1 + EA/100)^(días/365) - 1)
+ *   días = desde mora.desde hasta hoy
+ * Se resta moraAcumulada (lo ya cobrado de mora).
+ */
+function calcularMoraPendiente(p, fechaCorte) {
+  if (!p.mora || !p.mora.activa || !p.mora.desde) return 0;
+  const desdeStr = p.mora.desde;
+  const corteStr = fechaCorte || hoy();
+  const desde = new Date(desdeStr + 'T12:00:00');
+  const corte = new Date(corteStr + 'T12:00:00');
+  if (corte < desde) return 0;
+
+  const saldo = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+  if (saldo <= 0) return 0;
+
+  let moraCalc = 0;
+  const tipo = p.mora.tipo || 'porcentaje';
+
+  if (tipo === 'fijo') {
+    moraCalc = p.mora.valor || 0;
+  } else if (tipo === 'ea_diario') {
+    const dias = Math.max(0, Math.round((corte - desde) / (24 * 3600 * 1000)));
+    // Misma fórmula EA que los préstamos: saldo * ((1+EA)^(días/365)-1)
+    moraCalc = Math.round(interesEA(saldo, p.mora.valor || 0, dias));
+  } else {
+    // porcentaje simple sobre saldo (una sola aplicación)
+    moraCalc = Math.round(saldo * ((p.mora.valor || 0) / 100));
+  }
+
+  const yaCobrada = p.moraAcumulada || 0;
+  return Math.max(0, moraCalc - yaCobrada);
+}
+
+function textoMora(p) {
+  if (!p.mora || !p.mora.activa || !p.mora.desde) return null;
+  let tipo;
+  if (p.mora.tipo === 'fijo') {
+    tipo = formatoCOP.format(p.mora.valor || 0) + ' fijo';
+  } else if (p.mora.tipo === 'ea_diario') {
+    const dias = p.mora.desde ? diasEntre(p.mora.desde, hoy()) : 0;
+    tipo = `${p.mora.valor || 0}% EA diario (${dias} días corridos)`;
+  } else {
+    tipo = `${p.mora.valor || 0}% sobre saldo`;
+  }
+  return `Mora: ${tipo} · se cobra a partir del ${formatFecha(p.mora.desde)}`;
+}
+
+/** ¿Mostrar % EA del préstamo en pantalla/documentos? Solo si el usuario lo activó. */
+function debeMostrarTasaEA(p) {
+  return !!(p && p.mostrarTasa === true && p.tipoInteres === 'ea_diario' && p.tasaEA);
+}
+
+/** Pares [etiqueta, valor] de mora para PDF. Vacío si no aplica. */
+function lineasMoraDocumento(p) {
+  if (!p || !p.mora || !p.mora.activa || !p.mora.desde) return [];
+  const moraPend = calcularMoraPendiente(p);
+  const lineas = [
+    ['Mora se cobra a partir de:', formatFecha(p.mora.desde)]
+  ];
+  if (p.mora.tipo === 'ea_diario') {
+    lineas.push(['Tipo de mora:', 'EA diario sobre el saldo']);
+    lineas.push(['Tasa de mora (EA):', (p.mora.valor || 0) + '%']);
+    lineas.push(['Días de mora (hasta hoy):', String(Math.max(0, diasEntre(p.mora.desde, hoy())))]);
+  } else if (p.mora.tipo === 'fijo') {
+    lineas.push(['Tipo de mora:', 'Valor fijo']);
+    lineas.push(['Valor de mora:', formatoCOP.format(p.mora.valor || 0)]);
+  } else {
+    lineas.push(['Tipo de mora:', 'Porcentaje simple sobre saldo']);
+    lineas.push(['Porcentaje de mora:', (p.mora.valor || 0) + '%']);
+  }
+  lineas.push(['Mora pendiente estimada:', formatoCOP.format(moraPend)]);
+  return lineas;
+}
+
+/* ---------- Resumen global ---------- */
+function calcularResumenGlobal() {
+  let capital = 0, intereses = 0, mora = 0, rentas = 0, total = 0;
+  estado.clientes.forEach(c => {
+    (c.prestamos || []).forEach(p => {
+      const restanteCapital = Math.max(0, (p.capital || 0) - Math.min(p.pagado || 0, p.capital || 0));
+      const pagadoIntereses = Math.max(0, (p.pagado || 0) - (p.capital || 0));
+      const restanteIntereses = Math.max(0, (p.intereses || 0) - pagadoIntereses);
+      const restanteTotal = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+      const moraPend = calcularMoraPendiente(p);
+      capital += restanteCapital;
+      intereses += restanteIntereses;
+      mora += moraPend;
+      total += restanteTotal + moraPend;
+    });
+    (c.rentas || []).forEach(r => {
+      const d = calcularDeudaRenta(r);
+      rentas += d.montoPendiente || 0;
+      total += d.montoPendiente || 0;
+    });
+  });
+  return { capital, intereses, mora, rentas, total };
+}
+
+/* ---------- Navegación ---------- */
+function irAMain() {
+  clienteActualId = null;
+  document.getElementById('view-main').classList.add('active');
+  document.getElementById('view-cliente').classList.remove('active');
+  renderMain();
+}
+function irACliente(id) {
+  clienteActualId = id;
+  document.getElementById('view-main').classList.remove('active');
+  document.getElementById('view-cliente').classList.add('active');
+  renderCliente();
+}
+
+/* ---------- Render principal ---------- */
+function renderMain() {
+  const resumen = calcularResumenGlobal();
+  document.getElementById('stat-capital').textContent = formatoCOP.format(resumen.capital);
+  document.getElementById('stat-intereses').textContent = formatoCOP.format(resumen.intereses);
+  document.getElementById('stat-mora').textContent = formatoCOP.format(resumen.mora);
+  document.getElementById('stat-rentas').textContent = formatoCOP.format(resumen.rentas);
+  document.getElementById('stat-total').textContent = formatoCOP.format(resumen.total);
+
+  renderPanelRecordatorios();
+  renderPanelMorosos();
+
+  const cont = document.getElementById('lista-clientes');
+  if (!estado.clientes.length) {
+    cont.innerHTML = '<div class="empty">No hay clientes aún. Agrega el primero.</div>';
+    return;
+  }
+  cont.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Cliente</th>
+          <th>Teléfono</th>
+          <th>Préstamos</th>
+          <th class="text-right">Debe (total)</th>
+          <th class="text-right">Pagado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${estado.clientes.map(c => {
+          const prestamos = c.prestamos || [];
+          const rentas = c.rentas || [];
+          let debe = 0, pagado = 0;
+          prestamos.forEach(p => {
+            debe += Math.max(0, (p.montoTotal || 0) - (p.pagado || 0)) + calcularMoraPendiente(p);
+            pagado += (p.pagado || 0);
+          });
+          rentas.forEach(r => {
+            const d = calcularDeudaRenta(r);
+            debe += d.montoPendiente;
+            pagado += (r.pagado || 0);
+          });
+          return `<tr>
+            <td><strong>${esc(c.nombre)}</strong></td>
+            <td>${esc(c.telefono || '—')}</td>
+            <td>${prestamos.length} prést. · ${rentas.length} renta${rentas.length!==1?'s':''}</td>
+            <td class="text-right">${formatoCOP.format(debe)}</td>
+            <td class="text-right">${formatoCOP.format(pagado)}</td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="irACliente(${c.id})">Ver</button>
+              <button class="btn btn-danger btn-sm" onclick="eliminarCliente(${c.id})" title="Eliminar cliente">❌</button>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+/* ---------- Render cliente ---------- */
+function renderCliente() {
+  const c = getCliente(clienteActualId);
+  if (!c) { irAMain(); return; }
+
+  document.getElementById('cliente-titulo').textContent = c.nombre;
+  document.getElementById('cliente-subtitulo').textContent =
+    [c.telefono, c.documento].filter(Boolean).join(' · ') || 'Sin datos de contacto';
+
+  const cont = document.getElementById('lista-prestamos');
+  const prestamos = c.prestamos || [];
+
+  if (!prestamos.length) {
+    cont.innerHTML = '<div class="empty">Este cliente no tiene préstamos. Agrega uno.</div>';
+  } else {
+  cont.innerHTML = prestamos.map(p => {
+    const restante = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+    const moraPend = calcularMoraPendiente(p);
+    const tipoLabel = {
+      sin_interes: 'Sin interés',
+      fijo_distribuido: 'Interés fijo distribuido',
+      ea_diario: 'Interés EA (diario)'
+    }[p.tipoInteres] || p.tipoInteres;
+
+    const migradoPendiente = p.migrado && (p.capital == null || (p.capital === p.montoTotal && p.intereses === 0 && p.montoTotal > 0));
+    const deudaCuotas = (p.cuotasDetalle && p.cuotasDetalle.length)
+      ? calcularDeudaCuotasPrestamo(p)
+      : { detallePendiente: [], pendientes: 0, montoPendiente: 0 };
+
+    return `
+      <div class="loan-card" id="loan-${p.id}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+          <div>
+            <h4>${esc(p.descripcion || 'Préstamo')}</h4>
+            <span class="chip">${tipoLabel}</span>
+            <span class="chip">${etiquetaPeriodicidad(p)}</span>
+            ${debeMostrarTasaEA(p) ? `<span class="chip">${p.tasaEA}% EA</span>` : ''}
+            ${p.mora?.activa && p.mora?.desde ? `<span class="chip chip-mora">Mora desde ${formatFecha(p.mora.desde)}</span>` : ''}
+            ${deudaCuotas.pendientes > 0 ? `<span class="chip chip-mora">${deudaCuotas.pendientes} cuota(s) con saldo</span>` : ''}
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-outline btn-sm" onclick="abrirModalEditarPrestamo(${p.id})" title="Editar">✏️</button>
+            <button class="btn btn-outline btn-sm" onclick="abrirModalMigrar(${p.id})" title="Migrar a otro cliente">🔄</button>
+            <button class="btn btn-outline btn-sm" onclick="descargarEstadoPrestamo(${p.id})" title="Estado actual del préstamo">📄 Estado</button>
+            <button class="btn btn-outline btn-sm" onclick="abrirModalMarcarCuotasPrestamo(${p.id})" title="Marcar cuotas / poner al día">📅 Cuotas</button>
+            <button class="btn btn-outline btn-sm" onclick="abrirModalFechasCuotas(${p.id})" title="Definir fechas de cada cuota">📆 Fechas</button>
+            <button class="btn btn-success btn-sm" onclick="abrirModalPago(${p.id})">💰 Pago</button>
+            <button class="btn btn-primary btn-sm" onclick="generarTablaAmortizacion(${p.id})">📋 Amortización</button>
+            <button class="btn btn-outline btn-sm" onclick="compartirWhatsAppPrestamo(${p.id})" title="WhatsApp">💬</button>
+            <button class="btn btn-danger btn-sm" onclick="eliminarPrestamo(${p.id})">❌</button>
+          </div>
+        </div>
+        ${migradoPendiente ? `
+          <div class="note warn">
+            Este préstamo fue migrado. Define <strong>capital</strong> e <strong>intereses</strong>.
+            <button class="btn btn-outline btn-sm" style="margin-left:8px" onclick="abrirModalEditarPrestamo(${p.id})">Definir ahora</button>
+          </div>
+        ` : ''}
+        ${moraPend > 0 ? `
+          <div class="note danger">
+            Mora pendiente estimada: <strong>${formatoCOP.format(moraPend)}</strong>
+            (${textoMora(p)})
+          </div>
+        ` : ''}
+        ${p.tipoInteres === 'ea_diario' ? (() => {
+          const baseCap = Math.max(0, (p.capital || 0) - Math.min(p.pagado || 0, p.capital || 0));
+          const movs = (p.movimientos || []).slice().sort((a, b) => String(a.fechaPago || '').localeCompare(String(b.fechaPago || '')));
+          const ref = (movs.length && movs[movs.length - 1].fechaPago) ? movs[movs.length - 1].fechaPago : (p.fechaInicio || hoy());
+          const dias = diasEntre(ref, hoy());
+          const dev = Math.round(interesEA(baseCap, p.tasaEA || 0, dias));
+          const dia1 = Math.round(interesUnDia(baseCap, p.tasaEA || 0));
+          return `
+          <div class="note">
+            EA sobre capital restante (${formatoCOP.format(baseCap)}):
+            ~<strong>${formatoCOP.format(dia1)}</strong>/día ·
+            devengado desde ${formatFecha(ref)} (${dias} días): <strong>${formatoCOP.format(dev)}</strong>
+            ${debeMostrarTasaEA(p) ? ` · ${p.tasaEA}% EA` : ''}
+          </div>`;
+        })() : ''}
+        <div class="grid-4" style="margin-top:12px;">
+          <div>
+            <div class="muted">Capital</div>
+            <strong>${formatoCOP.format(p.capital || 0)}</strong>
+          </div>
+          <div>
+            <div class="muted">Intereses</div>
+            <strong>${formatoCOP.format(p.intereses || 0)}</strong>
+          </div>
+          <div>
+            <div class="muted">Total pactado</div>
+            <strong>${formatoCOP.format(p.montoTotal || 0)}</strong>
+          </div>
+          <div>
+            <div class="muted">Restante + mora</div>
+            <strong style="color:${(restante+moraPend) > 0 ? 'var(--danger)' : 'var(--success)'}">
+              ${formatoCOP.format(restante + moraPend)}
+            </strong>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top:10px;">
+          <div>
+            <div class="muted">Pagado</div>
+            ${formatoCOP.format(p.pagado || 0)}
+          </div>
+          <div>
+            <div class="muted">Próximo pago</div>
+            ${formatFecha(p.fechaProximoPago)}
+          </div>
+          <div>
+            <div class="muted">Cuotas</div>
+            ${p.numCuotas || '—'} · ${formatoCOP.format(p.valorCuota || 0)} c/u
+          </div>
+        </div>
+        ${deudaCuotas.detallePendiente && deudaCuotas.detallePendiente.length ? `
+          <div class="note danger" style="margin-top:10px;">
+            Cuotas con saldo pendiente (abonos parciales o sin pagar):
+            <strong>${formatoCOP.format(deudaCuotas.montoPendiente)}</strong>.
+            Lo no pagado de cada fecha sigue cobrándose.
+          </div>
+          ${htmlDetallePendiente(deudaCuotas.detallePendiente, 'Fecha cuota')}
+        ` : ''}
+        <div style="margin-top:14px;">
+          <strong style="font-size:0.9rem;">Historial de movimientos</strong>
+          ${renderMovimientos(p)}
+        </div>
+        <div id="amort-${p.id}" class="amort-table-wrap"></div>
+      </div>
+    `;
+  }).join('');
+  }
+
+  renderRentas(c);
+}
+
+function etiquetaPeriodicidadRenta(r) {
+  switch (r.periodicidad) {
+    case 'semanal': return `Semanal (${DIAS_SEMANA[r.diaSemana ?? 1]})`;
+    case 'quincenal': return 'Quincenal';
+    case 'dias_fijos': {
+      const dias = (r.diasFijos || []).slice().sort((a,b)=>a-b);
+      return dias.length ? `Días ${dias.join(' y ')}` : 'Días fijos';
+    }
+    default: return 'Mensual';
+  }
+}
+
+/** Cuántos períodos de renta han vencido desde fechaInicio hasta hoy (sin contar los ya pagados vía periodosCobrados) */
+function calcularPeriodosVencidosRenta(r) {
+  if (!r.fechaInicio || !r.activa) return 0;
+  const inicio = new Date(r.fechaInicio + 'T12:00:00');
+  const ahora = new Date();
+  if (ahora < inicio) return 0;
+
+  let periodos = 0;
+  if (r.periodicidad === 'semanal') {
+    const ms = ahora - inicio;
+    periodos = Math.floor(ms / (7 * 24 * 3600 * 1000)) + 1;
+  } else if (r.periodicidad === 'quincenal') {
+    const ms = ahora - inicio;
+    periodos = Math.floor(ms / (15 * 24 * 3600 * 1000)) + 1;
+  } else if (r.periodicidad === 'dias_fijos') {
+    const dias = (r.diasFijos || [1]).filter(d => d >= 1 && d <= 31);
+    if (!dias.length) return 0;
+    let y = inicio.getFullYear(), m = inicio.getMonth();
+    const safety = 600;
+    let count = 0;
+    for (let s = 0; s < safety; s++) {
+      for (const dia of dias) {
+        const last = new Date(y, m + 1, 0).getDate();
+        const d = new Date(y, m, Math.min(dia, last), 12, 0, 0);
+        if (d >= inicio && d <= ahora) count++;
+        if (d > ahora) return count;
+      }
+      m++;
+      if (m > 11) { m = 0; y++; }
+    }
+    periodos = count;
+  } else {
+    // mensual
+    periodos = (ahora.getFullYear() - inicio.getFullYear()) * 12 + (ahora.getMonth() - inicio.getMonth());
+    if (ahora.getDate() >= inicio.getDate()) periodos += 1;
+    else if (periodos === 0 && ahora >= inicio) periodos = 1;
+  }
+  return Math.max(0, periodos);
+}
+
+/**
+ * Deuda de renta con desglose por fecha.
+ * Los abonos parciales dejan saldo (esperado - pagado) que sigue cobrándose
+ * asociado a la fecha del período.
+ */
+function calcularDeudaRenta(r) {
+  const valor = r.valor || 0;
+  const vacio = {
+    periodosVencidos: 0,
+    periodosCobrados: r.periodosCobrados || 0,
+    periodosPendientes: 0,
+    montoPendiente: 0,
+    valorPeriodo: valor,
+    detallePendiente: [],
+    detalleCompleto: []
+  };
+  try {
+    const detalle = sincronizarPeriodosRenta(r, false);
+    if (detalle && detalle.length) {
+      let nPendientes = 0;
+      let montoPendiente = 0;
+      let nCobrados = 0;
+      const nVencidos = detalle.length;
+      const detallePendiente = [];
+      const detalleCompleto = [];
+      for (let i = 0; i < detalle.length; i++) {
+        const d = detalle[i];
+        const esperado = d.esperado != null ? d.esperado : valor;
+        const pagado = d.pagado || 0;
+        const falta = Math.max(0, esperado - pagado);
+        const item = {
+          fecha: d.fecha,
+          esperado,
+          pagado,
+          falta,
+          estado: falta <= 0 ? 'pagado' : (pagado > 0 ? 'parcial' : 'pendiente')
+        };
+        detalleCompleto.push(item);
+        if (falta <= 0) {
+          nCobrados++;
+        } else {
+          nPendientes++;
+          montoPendiente += falta;
+          detallePendiente.push(item);
+        }
+      }
+      return {
+        periodosVencidos: nVencidos,
+        periodosCobrados: nCobrados,
+        periodosPendientes: nPendientes,
+        montoPendiente,
+        valorPeriodo: valor,
+        detallePendiente,
+        detalleCompleto
+      };
+    }
+    const nVencidos2 = calcularPeriodosVencidosRenta(r);
+    const nCobrados2 = r.periodosCobrados || 0;
+    const nPendientes2 = Math.max(0, nVencidos2 - nCobrados2);
+    return {
+      periodosVencidos: nVencidos2,
+      periodosCobrados: nCobrados2,
+      periodosPendientes: nPendientes2,
+      montoPendiente: nPendientes2 * valor,
+      valorPeriodo: valor,
+      detallePendiente: [],
+      detalleCompleto: []
+    };
+  } catch (err) {
+    console.warn('calcularDeudaRenta:', err);
+    return vacio;
+  }
+}
+
+/** HTML tabla de saldos pendientes por fecha (renta o préstamo) */
+function htmlDetallePendiente(items, etiquetaFecha) {
+  if (!items || !items.length) return '';
+  return `
+    <div style="margin-top:10px;overflow-x:auto;">
+      <strong style="font-size:0.85rem;">Saldos pendientes por fecha</strong>
+      <table style="margin-top:6px;font-size:0.82rem;">
+        <thead>
+          <tr>
+            <th>${etiquetaFecha || 'Fecha'}</th>
+            <th class="text-right">Esperado</th>
+            <th class="text-right">Abonado</th>
+            <th class="text-right">Falta por cobrar</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${items.map(it => `
+            <tr>
+              <td>${formatFecha(it.fecha)}${it.n ? ' (#' + it.n + ')' : ''}</td>
+              <td class="text-right">${formatoCOP.format(it.esperado || 0)}</td>
+              <td class="text-right">${formatoCOP.format(it.pagado || 0)}</td>
+              <td class="text-right"><strong>${formatoCOP.format(it.falta || 0)}</strong></td>
+              <td>${it.estado === 'parcial' ? 'Abono parcial' : 'Pendiente completo'}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/** Genera fechas de renta desde inicio hasta hoy (o hasta N períodos si se pide) */
+function generarFechasRentaHastaHoy(r) {
+  if (!r || !fechaValida(r.fechaInicio)) return [];
+  const inicio = new Date(r.fechaInicio + 'T12:00:00');
+  if (isNaN(inicio.getTime())) return [];
+  const hoyD = new Date();
+  hoyD.setHours(23, 59, 59, 999);
+  if (hoyD < inicio) return [];
+
+  const fechas = [];
+  if (r.periodicidad === 'semanal') {
+    const targetDow = r.diaSemana ?? 1;
+    let d = new Date(inicio);
+    const diff = (targetDow - d.getDay() + 7) % 7;
+    if (diff > 0) d.setDate(d.getDate() + diff);
+    let guard = 0;
+    while (d <= hoyD && fechas.length < 520 && guard < 600) {
+      guard++;
+      fechas.push(d.toISOString().slice(0, 10));
+      d = new Date(d.getTime());
+      d.setDate(d.getDate() + 7);
+    }
+  } else if (r.periodicidad === 'quincenal') {
+    let d = new Date(inicio);
+    let guard = 0;
+    while (d <= hoyD && fechas.length < 520 && guard < 600) {
+      guard++;
+      fechas.push(d.toISOString().slice(0, 10));
+      d = new Date(d.getTime());
+      d.setDate(d.getDate() + 15);
+    }
+  } else if (r.periodicidad === 'dias_fijos') {
+    let dias = (r.diasFijos || []).filter(x => x >= 1 && x <= 31).sort((a,b)=>a-b);
+    if (!dias.length) dias = [1];
+    let year = inicio.getFullYear(), month = inicio.getMonth();
+    let safety = 0;
+    while (fechas.length < 520 && safety < 800) {
+      safety++;
+      for (const dia of dias) {
+        const last = new Date(year, month + 1, 0).getDate();
+        const f = new Date(year, month, Math.min(dia, last), 12, 0, 0);
+        if (f >= inicio && f <= hoyD) fechas.push(f.toISOString().slice(0, 10));
+        if (f > hoyD) return fechas;
+      }
+      month++;
+      if (month > 11) { month = 0; year++; }
+    }
+  } else {
+    const dayOfMonth = inicio.getDate() || 1;
+    let y = inicio.getFullYear(), m = inicio.getMonth();
+    let safety = 0;
+    while (fechas.length < 240 && safety < 300) {
+      safety++;
+      const last = new Date(y, m + 1, 0).getDate();
+      const f = new Date(y, m, Math.min(dayOfMonth, last), 12, 0, 0);
+      if (f >= inicio && f <= hoyD) fechas.push(f.toISOString().slice(0, 10));
+      if (f > hoyD) break;
+      m++;
+      if (m > 11) { m = 0; y++; }
+    }
+  }
+  return fechas;
+}
+
+/**
+ * Sincroniza periodosDetalle con el calendario hasta hoy.
+ * No guarda a menos que save=true implícito vía caller.
+ */
+function sincronizarPeriodosRenta(r, mutar = true) {
+  const fechas = generarFechasRentaHastaHoy(r);
+  const valor = r.valor || 0;
+  const prev = Array.isArray(r.periodosDetalle) ? r.periodosDetalle : [];
+  const map = {};
+  prev.forEach(p => { if (p.fecha) map[p.fecha] = p; });
+
+  const detalle = fechas.map(fecha => {
+    if (map[fecha]) return { ...map[fecha], esperado: map[fecha].esperado ?? valor };
+    return { fecha, esperado: valor, pagado: 0, estado: 'pendiente' };
+  });
+  // Conservar períodos futuros ya marcados? no — solo hasta hoy
+  if (mutar) r.periodosDetalle = detalle;
+  return detalle;
+}
+
+/** Próximas N fechas de cobro de renta */
+function proximasFechasRenta(r, cantidad) {
+  const n = Math.min(cantidad || 6, 24);
+  const base = (fechaValida(r.fechaProximoPago) && r.fechaProximoPago)
+    || (fechaValida(r.fechaInicio) && r.fechaInicio)
+    || hoy();
+  const inicio = new Date(base + 'T12:00:00');
+  if (isNaN(inicio.getTime())) return [hoy()];
+
+  const fechas = [];
+  const hoyD = new Date();
+  hoyD.setHours(12, 0, 0, 0);
+
+  if (r.periodicidad === 'semanal') {
+    const targetDow = r.diaSemana ?? 1;
+    let d = new Date(inicio);
+    const diff = (targetDow - d.getDay() + 7) % 7;
+    if (diff > 0) d.setDate(d.getDate() + diff);
+    for (let i = 0; i < 100 && fechas.length < n; i++) {
+      const f = new Date(d);
+      f.setDate(d.getDate() + i * 7);
+      if (f >= hoyD) fechas.push(f.toISOString().slice(0, 10));
+    }
+  } else if (r.periodicidad === 'quincenal') {
+    let d = new Date(inicio);
+    for (let i = 0; i < 100 && fechas.length < n; i++) {
+      const f = new Date(d);
+      f.setDate(d.getDate() + i * 15);
+      if (f >= hoyD) fechas.push(f.toISOString().slice(0, 10));
+    }
+  } else if (r.periodicidad === 'dias_fijos') {
+    let dias = (r.diasFijos || []).filter(x => x >= 1 && x <= 31).sort((a, b) => a - b);
+    if (!dias.length) dias = [1];
+    let year = inicio.getFullYear(), month = inicio.getMonth();
+    for (let safety = 0; fechas.length < n && safety < 400; safety++) {
+      for (const dia of dias) {
+        const last = new Date(year, month + 1, 0).getDate();
+        const f = new Date(year, month, Math.min(dia, last), 12, 0, 0);
+        if (f >= hoyD) {
+          fechas.push(f.toISOString().slice(0, 10));
+          if (fechas.length >= n) break;
+        }
+      }
+      month++;
+      if (month > 11) { month = 0; year++; }
+    }
+  } else {
+    const dayOfMonth = inicio.getDate() || 1;
+    for (let i = 0; i < 100 && fechas.length < n; i++) {
+      const f = new Date(inicio.getFullYear(), inicio.getMonth() + i, 1, 12, 0, 0);
+      const last = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate();
+      f.setDate(Math.min(dayOfMonth, last));
+      if (f >= hoyD) fechas.push(f.toISOString().slice(0, 10));
+    }
+  }
+  return fechas.length ? fechas.slice(0, n) : [hoy()];
+}
+
+function renderRentas(c) {
+  const cont = document.getElementById('lista-rentas');
+  if (!cont) return;
+  try {
+  if (!c.rentas) c.rentas = [];
+  const rentas = c.rentas;
+  if (!rentas.length) {
+    cont.innerHTML = '<div class="empty">Este cliente no tiene rentas. Agrega una con “+ Renta”.</div>';
+    return;
+  }
+
+  cont.innerHTML = rentas.map(r => {
+    normalizarRenta(r);
+    const deuda = calcularDeudaRenta(r);
+    const proximas = proximasFechasRenta(r, 4);
+    return `
+      <div class="loan-card" id="renta-${r.id}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
+          <div>
+            <h4>${esc(r.descripcion || 'Renta')}</h4>
+            <span class="chip">${etiquetaPeriodicidadRenta(r)}</span>
+            <span class="chip">${r.activa !== false ? 'Activa' : 'Pausada'}</span>
+            ${deuda.periodosPendientes > 0 ? `<span class="chip chip-mora">${deuda.periodosPendientes} período(s) pendiente(s)</span>` : ''}
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-outline btn-sm" onclick="abrirModalEditarRenta(${r.id})" title="Editar">✏️</button>
+            <button class="btn btn-outline btn-sm" onclick="descargarEstadoRenta(${r.id})" title="Estado de renta">📄 Estado</button>
+            <button class="btn btn-outline btn-sm" onclick="abrirModalMarcarPeriodosRenta(${r.id})" title="Marcar períodos pagados / abonos">📅 Períodos</button>
+            <button class="btn btn-success btn-sm" onclick="abrirModalPagoRenta(${r.id})">💰 Cobrar</button>
+            <button class="btn btn-outline btn-sm" onclick="compartirWhatsAppRenta(${r.id})" title="WhatsApp">💬</button>
+            <button class="btn btn-danger btn-sm" onclick="eliminarRenta(${r.id})">❌</button>
+          </div>
+        </div>
+        ${deuda.periodosPendientes > 0 ? `
+          <div class="note danger">
+            Debe en total <strong>${formatoCOP.format(deuda.montoPendiente)}</strong>
+            en <strong>${deuda.periodosPendientes}</strong> período(s) con saldo
+            (incluye abonos parciales: lo no pagado de cada fecha sigue cobrándose).
+            Vencidos: ${deuda.periodosVencidos} · Completamente cobrados: ${deuda.periodosCobrados}.
+          </div>
+          ${htmlDetallePendiente(deuda.detallePendiente, 'Fecha del período')}
+        ` : `
+          <div class="note">Al día: no hay períodos de renta pendientes de cobro.</div>
+        `}
+        <div class="grid-4" style="margin-top:12px;">
+          <div>
+            <div class="muted">Valor por período</div>
+            <strong>${formatoCOP.format(r.valor || 0)}</strong>
+          </div>
+          <div>
+            <div class="muted">Total cobrado</div>
+            <strong>${formatoCOP.format(r.pagado || 0)}</strong>
+          </div>
+          <div>
+            <div class="muted">Próximo cobro</div>
+            <strong>${formatFecha(r.fechaProximoPago || proximas[0])}</strong>
+          </div>
+          <div>
+            <div class="muted">Inicio</div>
+            ${formatFecha(r.fechaInicio)}
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <div class="muted" style="margin-bottom:4px;">Próximas fechas de cobro</div>
+          ${proximas.map(f => `<span class="chip">${formatFecha(f)}</span>`).join(' ')}
+        </div>
+        <div style="margin-top:14px;">
+          <strong style="font-size:0.9rem;">Historial de cobros</strong>
+          ${renderMovimientosRenta(r)}
+        </div>
+      </div>
+    `;
+  }).join('');
+  } catch (err) {
+    console.error('Error renderizando rentas:', err);
+    cont.innerHTML = '<div class="empty">Error al mostrar rentas. Revisa la consola o recarga la página.</div>';
+  }
+}
+
+function renderMovimientosRenta(r) {
+  const movs = (r.movimientos || []).slice().reverse();
+  if (!movs.length) return '<p class="muted" style="margin-top:6px;">Sin cobros registrados.</p>';
+  return `
+    <table style="margin-top:8px;font-size:0.85rem;">
+      <thead>
+        <tr>
+          <th>Fecha cobro</th>
+          <th class="text-right">Monto</th>
+          <th>Períodos</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${movs.map(m => `
+          <tr>
+            <td>${formatFecha(m.fechaPago)}</td>
+            <td class="text-right">${formatoCOP.format(m.monto)}</td>
+            <td>${m.periodos || 1}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="descargarReciboRenta(${r.id}, ${m.id})">🧾</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderMovimientos(p) {
+  const movs = (p.movimientos || []).slice().reverse();
+  if (!movs.length) return '<p class="muted" style="margin-top:6px;">Sin pagos registrados.</p>';
+  return `
+    <table style="margin-top:8px;font-size:0.85rem;">
+      <thead>
+        <tr>
+          <th>Fecha pago</th>
+          <th class="text-right">Monto</th>
+          <th>Tipo</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${movs.map(m => `
+          <tr>
+            <td>${formatFecha(m.fechaPago)}</td>
+            <td class="text-right">${formatoCOP.format(m.monto)}${m.moraIncluida ? ` <span class="muted">(mora ${formatoCOP.format(m.moraIncluida)})</span>` : ''}</td>
+            <td>${m.tipo === 'abono_capital' ? 'Abono a capital' : (m.tipo === 'mora' ? 'Solo mora' : 'Pago / cuota')}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="descargarReciboMovimiento(${p.id}, ${m.id})">🧾</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+/* ---------- Modales ---------- */
+function cerrarModal() {
+  document.getElementById('modal-root').innerHTML = '';
+}
+function mostrarModal(html) {
+  document.getElementById('modal-root').innerHTML = `
+    <div class="modal-overlay" onclick="if(event.target===this)cerrarModal()">
+      <div class="modal">${html}</div>
+    </div>
+  `;
+}
+
+/* ---------- Prestamista ---------- */
+function abrirModalPrestamista() {
+  const p = estado.prestamista;
+  mostrarModal(`
+    <h3>Datos del prestamista</h3>
+    <p class="muted" style="margin-bottom:12px;">Aparecerán en los recibos de pago.</p>
+    <div class="form-row"><label>Nombre / Razón social</label>
+      <input id="pm-nombre" value="${esc(p.nombre)}"></div>
+    <div class="form-row"><label>Documento / NIT</label>
+      <input id="pm-documento" value="${esc(p.documento)}"></div>
+    <div class="form-row"><label>Teléfono</label>
+      <input id="pm-telefono" value="${esc(p.telefono)}"></div>
+    <div class="form-row"><label>Dirección</label>
+      <input id="pm-direccion" value="${esc(p.direccion)}"></div>
+    <div class="form-row"><label>Email</label>
+      <input id="pm-email" type="email" value="${esc(p.email)}"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarPrestamista()">Guardar</button>
+    </div>
+  `);
+}
+function guardarPrestamista() {
+  estado.prestamista = {
+    nombre: document.getElementById('pm-nombre').value.trim(),
+    documento: document.getElementById('pm-documento').value.trim(),
+    telefono: document.getElementById('pm-telefono').value.trim(),
+    direccion: document.getElementById('pm-direccion').value.trim(),
+    email: document.getElementById('pm-email').value.trim()
+  };
+  guardar();
+  cerrarModal();
+}
+
+/* ---------- Cliente ---------- */
+function abrirModalCliente(editId) {
+  const c = editId ? getCliente(editId) : null;
+  mostrarModal(`
+    <h3>${c ? 'Editar cliente' : 'Nuevo cliente'}</h3>
+    <div class="form-row"><label>Nombre *</label>
+      <input id="cl-nombre" value="${esc(c?.nombre || '')}"></div>
+    <div class="form-row"><label>Teléfono</label>
+      <input id="cl-telefono" value="${esc(c?.telefono || '')}"></div>
+    <div class="form-row"><label>Documento</label>
+      <input id="cl-documento" value="${esc(c?.documento || '')}"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarCliente(${editId || 'null'})">Guardar</button>
+    </div>
+  `);
+}
+function guardarCliente(editId) {
+  const nombre = document.getElementById('cl-nombre').value.trim();
+  if (!nombre) { alert('El nombre es obligatorio'); return; }
+  const data = {
+    nombre,
+    telefono: document.getElementById('cl-telefono').value.trim(),
+    documento: document.getElementById('cl-documento').value.trim()
+  };
+  if (editId) {
+    Object.assign(getCliente(editId), data);
+    registrarCambio('Cliente editado: ' + data.nombre, { clienteId: editId });
+  } else {
+    const nid = uid();
+    estado.clientes.push({ id: nid, ...data, prestamos: [], rentas: [] });
+    registrarCambio('Cliente creado: ' + data.nombre, { clienteId: nid });
+  }
+  guardar();
+  cerrarModal();
+  if (clienteActualId) renderCliente();
+  else renderMain();
+}
+function editarClienteActual() { abrirModalCliente(clienteActualId); }
+
+function eliminarCliente(id) {
+  const c = getCliente(id);
+  if (!c) return;
+  const nPrest = (c.prestamos || []).length;
+  const nRent = (c.rentas || []).length;
+  const msg = `¿Eliminar al cliente "${c.nombre}"?\n\n` +
+    `Se borrarán ${nPrest} préstamo(s) y ${nRent} renta(s), con todo su historial.\n\n` +
+    `Esta acción no se puede deshacer.`;
+  if (!confirm(msg)) return;
+  if (!confirm('Confirmación final: ¿seguro que deseas eliminar este cliente y todos sus datos?')) return;
+  registrarCambio('Cliente eliminado: ' + c.nombre, { clienteId: id });
+  estado.clientes = estado.clientes.filter(x => x.id !== id);
+  guardar();
+  if (clienteActualId === id) irAMain();
+  else renderMain();
+}
+
+/* ---------- Préstamo (formulario completo) ---------- */
+function abrirModalPrestamo() {
+  prestamoEditandoId = null;
+  abrirFormularioPrestamo(null);
+}
+function abrirModalEditarPrestamo(prestamoId) {
+  prestamoEditandoId = prestamoId;
+  abrirFormularioPrestamo(getPrestamo(clienteActualId, prestamoId));
+}
+
+function abrirFormularioPrestamo(p) {
+  const esEdicion = !!p;
+  const diasFijos = (p?.diasFijos || []).join(',');
+  const mora = p?.mora || { activa: false, tipo: 'porcentaje', valor: 0, desde: '' };
+
+  mostrarModal(`
+    <h3>${esEdicion ? 'Editar préstamo' : 'Nuevo préstamo'}</h3>
+    <div class="form-row"><label>Descripción / referencia</label>
+      <input id="pr-desc" value="${esc(p?.descripcion || '')}" placeholder="Ej: Préstamo efectivo enero"></div>
+
+    <div class="grid-2">
+      <div class="form-row"><label>Capital (principal) *</label>
+        <input id="pr-capital" type="number" min="0" step="1000" value="${p?.capital ?? ''}" oninput="actualizarVistaInteresForm()"></div>
+      <div class="form-row" id="wrap-intereses-manual">
+        <label>Intereses (monto) *</label>
+        <input id="pr-intereses" type="number" min="0" step="1000" value="${p?.intereses ?? 0}">
+      </div>
+    </div>
+    <p class="muted" id="hint-intereses-manual" style="margin-bottom:10px;">Total pactado = capital + intereses. Sin interés → intereses = 0.</p>
+    <div id="hint-intereses-ea" class="note hidden" style="margin-bottom:10px;">
+      Con interés <strong>EA</strong> no ingresas el monto de intereses a mano: se calcula solo según capital, tasa EA (%),
+      fecha de desembolso y el calendario de cuotas. La tabla de amortización desglosa el interés de cada período.
+      <div id="ea-preview" style="margin-top:8px;font-weight:600;"></div>
+    </div>
+
+    <div class="form-row"><label>Tipo de interés</label>
+      <select id="pr-tipo" onchange="toggleCamposInteres()">
+        <option value="sin_interes" ${p?.tipoInteres==='sin_interes'?'selected':''}>Sin interés (monto fijo pactado)</option>
+        <option value="fijo_distribuido" ${p?.tipoInteres==='fijo_distribuido'?'selected':''}>Interés fijo distribuido en las cuotas</option>
+        <option value="ea_diario" ${p?.tipoInteres==='ea_diario'?'selected':''}>Interés efectivo anual (EA) — día a día</option>
+      </select>
+    </div>
+
+    <div id="campos-ea" class="${p?.tipoInteres==='ea_diario'?'':'hidden'}">
+      <div class="grid-2">
+        <div class="form-row"><label>Tasa EA (%)</label>
+          <input id="pr-tasa" type="number" min="0" step="0.01" value="${p?.tasaEA ?? ''}" placeholder="Ej: 24" oninput="actualizarVistaInteresForm()"></div>
+        <div class="form-row"><label>¿Mostrar % EA en tablas y documentos?</label>
+          <select id="pr-mostrar-tasa">
+            <option value="no" ${p?.mostrarTasa!==true?'selected':''}>No</option>
+            <option value="si" ${p?.mostrarTasa===true?'selected':''}>Sí</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row"><label>Frecuencia / coherencia de pagos</label>
+      <select id="pr-periodo" onchange="toggleCamposPeriodicidad(); actualizarVistaInteresForm()">
+        <option value="mensual" ${(!p?.periodicidad || p.periodicidad==='mensual')?'selected':''}>Mensual (mismo día cada mes)</option>
+        <option value="quincenal" ${p?.periodicidad==='quincenal'?'selected':''}>Quincenal (cada 15 días)</option>
+        <option value="dias_fijos" ${p?.periodicidad==='dias_fijos'?'selected':''}>Días fijos del mes (ej. 15 y 30)</option>
+        <option value="semanal" ${p?.periodicidad==='semanal'?'selected':''}>Semanal (elegir día de la semana)</option>
+      </select>
+    </div>
+
+    <div id="campos-dias-fijos" class="${p?.periodicidad==='dias_fijos'?'':'hidden'}">
+      <div class="form-row">
+        <label>Días del mes en que se paga (marca uno o más)</label>
+        <div class="check-group" id="check-dias">
+          ${[1,5,10,15,20,25,28,30].map(d => `
+            <label><input type="checkbox" value="${d}" ${(p?.diasFijos||[]).includes(d)?'checked':''}> ${d}</label>
+          `).join('')}
+        </div>
+        <p class="muted" style="margin-top:6px;">O escribe días personalizados separados por coma:</p>
+        <input id="pr-dias-custom" placeholder="Ej: 7, 22" value="${esc(diasFijos)}">
+      </div>
+    </div>
+
+    <div id="campos-semanal" class="${p?.periodicidad==='semanal'?'':'hidden'}">
+      <div class="form-row"><label>Día de la semana del pago</label>
+        <select id="pr-dia-semana">
+          ${DIAS_SEMANA.map((nombre, i) =>
+            `<option value="${i}" ${(p?.diaSemana ?? 1) === i ? 'selected' : ''}>${nombre}</option>`
+          ).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-row"><label>Número de cuotas</label>
+        <input id="pr-cuotas" type="number" min="1" value="${p?.numCuotas ?? 1}" oninput="actualizarVistaInteresForm()"></div>
+      <div class="form-row"><label>Valor de cada cuota (opcional — en EA se usa para repartir capital+interés)</label>
+        <input id="pr-valor-cuota" type="number" min="0" step="1000" value="${p?.valorCuota ?? ''}" oninput="actualizarVistaInteresForm()"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-row"><label>Fecha de inicio / desembolso</label>
+        <input id="pr-inicio" type="date" value="${p?.fechaInicio || hoy()}" onchange="actualizarVistaInteresForm()"></div>
+      <div class="form-row"><label>Próximo pago</label>
+        <input id="pr-proximo" type="date" value="${p?.fechaProximoPago || ''}"></div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
+    <h4 style="margin-bottom:10px;font-size:1rem;">Intereses de mora</h4>
+    <div class="form-row">
+      <label><input type="checkbox" id="pr-mora-activa" ${mora.activa ? 'checked' : ''} onchange="toggleCamposMora()" style="width:auto;margin-right:6px;"> Activar mora</label>
+    </div>
+    <div id="campos-mora" class="${mora.activa ? '' : 'hidden'}">
+      <div class="grid-2">
+        <div class="form-row"><label>Tipo de mora</label>
+          <select id="pr-mora-tipo" onchange="actualizarHintMora()">
+            <option value="ea_diario" ${mora.tipo==='ea_diario' || (!mora.tipo && p?.tipoInteres==='ea_diario')?'selected':''}>EA diario (% efectivo anual)</option>
+            <option value="porcentaje" ${mora.tipo==='porcentaje'?'selected':''}>Porcentaje simple (%) sobre saldo</option>
+            <option value="fijo" ${mora.tipo==='fijo'?'selected':''}>Valor fijo en pesos</option>
+          </select>
+        </div>
+        <div class="form-row"><label id="pr-mora-valor-label">Tasa / valor</label>
+          <input id="pr-mora-valor" type="number" min="0" step="0.01" value="${mora.valor || (p?.tasaEA || 0)}"></div>
+      </div>
+      <div class="form-row"><label>Aplica a partir de esta fecha</label>
+        <input id="pr-mora-desde" type="date" value="${mora.desde || ''}"></div>
+      <p class="muted" id="hint-mora">
+        <strong>EA diario:</strong> mora = saldo × ((1 + EA)^(días/365) − 1), contando los días desde la fecha indicada hasta hoy.
+        Se actualiza sola cada día. Al cobrar, indiques cuánta mora incluiste en el pago.
+      </p>
+    </div>
+
+    <div class="note">
+      <strong>Pagos anticipados:</strong> con interés, no se cobra el de cuotas no vencidas y se permiten abonos a capital.
+      Sin interés o distribución fija: se paga lo pactado completo.
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarPrestamo()">Guardar préstamo</button>
+    </div>
+  `);
+  toggleCamposInteres();
+  toggleCamposPeriodicidad();
+  toggleCamposMora();
+}
+
+function toggleCamposInteres() {
+  const tipo = document.getElementById('pr-tipo')?.value;
+  const ea = document.getElementById('campos-ea');
+  const wrapMan = document.getElementById('wrap-intereses-manual');
+  const hintMan = document.getElementById('hint-intereses-manual');
+  const hintEa = document.getElementById('hint-intereses-ea');
+  if (ea) ea.classList.toggle('hidden', tipo !== 'ea_diario');
+  const esEA = tipo === 'ea_diario';
+  if (wrapMan) wrapMan.classList.toggle('hidden', esEA);
+  if (hintMan) hintMan.classList.toggle('hidden', esEA);
+  if (hintEa) hintEa.classList.toggle('hidden', !esEA);
+  actualizarVistaInteresForm();
+}
+
+/** Vista previa del interés EA en el formulario */
+function actualizarVistaInteresForm() {
+  const tipo = document.getElementById('pr-tipo')?.value;
+  const prev = document.getElementById('ea-preview');
+  if (!prev) return;
+  if (tipo !== 'ea_diario') {
+    prev.textContent = '';
+    return;
+  }
+  const capital = parseNum(document.getElementById('pr-capital')?.value);
+  const tasaEA = parseNum(document.getElementById('pr-tasa')?.value);
+  const numCuotas = Math.max(1, parseInt(document.getElementById('pr-cuotas')?.value, 10) || 1);
+  const valorCuota = parseNum(document.getElementById('pr-valor-cuota')?.value);
+  const fechaInicio = document.getElementById('pr-inicio')?.value || hoy();
+  const periodicidad = document.getElementById('pr-periodo')?.value || 'mensual';
+  if (capital <= 0 || tasaEA <= 0) {
+    prev.textContent = 'Indica capital y tasa EA para ver el estimado.';
+    return;
+  }
+  const borrador = {
+    capital,
+    intereses: 0,
+    montoTotal: capital,
+    tipoInteres: 'ea_diario',
+    tasaEA,
+    periodicidad,
+    diasFijos: periodicidad === 'dias_fijos' ? leerDiasFijos() : [],
+    diaSemana: periodicidad === 'semanal' ? parseInt(document.getElementById('pr-dia-semana')?.value || '1', 10) : 1,
+    numCuotas,
+    valorCuota: valorCuota || 0,
+    fechaInicio
+  };
+  const filas = calcularAmortizacionEA(borrador);
+  const totalInt = filas.reduce((s, f) => s + (f.interes || 0), 0);
+  const totalPag = filas.reduce((s, f) => s + (f.cuota || 0), 0);
+  prev.innerHTML = `Estimado automático: intereses ≈ <strong>${formatoCOP.format(Math.round(totalInt))}</strong> · ` +
+    `total a pagar ≈ <strong>${formatoCOP.format(Math.round(totalPag))}</strong> · ` +
+    `${filas.length} cuotas`;
+}
+function toggleCamposPeriodicidad() {
+  const per = document.getElementById('pr-periodo')?.value;
+  const df = document.getElementById('campos-dias-fijos');
+  const sem = document.getElementById('campos-semanal');
+  if (df) df.classList.toggle('hidden', per !== 'dias_fijos');
+  if (sem) sem.classList.toggle('hidden', per !== 'semanal');
+}
+function toggleCamposMora() {
+  const act = document.getElementById('pr-mora-activa')?.checked;
+  const box = document.getElementById('campos-mora');
+  if (box) box.classList.toggle('hidden', !act);
+  if (act) actualizarHintMora();
+}
+
+function actualizarHintMora() {
+  const tipo = document.getElementById('pr-mora-tipo')?.value;
+  const hint = document.getElementById('hint-mora');
+  const lab = document.getElementById('pr-mora-valor-label');
+  if (!hint) return;
+  if (tipo === 'ea_diario') {
+    if (lab) lab.textContent = 'Tasa EA de mora (%)';
+    hint.innerHTML = '<strong>EA diario:</strong> mora = saldo × ((1 + EA)^(días/365) − 1), con los días desde la fecha indicada hasta hoy. Se recalcula sola cada día sobre el saldo restante.';
+  } else if (tipo === 'fijo') {
+    if (lab) lab.textContent = 'Valor fijo (pesos)';
+    hint.innerHTML = 'Se cobra un monto fijo de mora a partir de la fecha indicada (una sola vez), menos lo que ya hayas cobrado de mora.';
+  } else {
+    if (lab) lab.textContent = 'Porcentaje (%) sobre saldo';
+    hint.innerHTML = 'Porcentaje simple aplicado una vez sobre el saldo restante a partir de la fecha indicada.';
+  }
+}
+
+function leerDiasFijos() {
+  const checks = document.querySelectorAll('#check-dias input:checked');
+  const fromChecks = Array.from(checks).map(c => parseInt(c.value, 10));
+  const custom = (document.getElementById('pr-dias-custom')?.value || '')
+    .split(/[,;\s]+/)
+    .map(s => parseInt(s, 10))
+    .filter(n => n >= 1 && n <= 31);
+  const set = new Set([...fromChecks, ...custom]);
+  return Array.from(set).sort((a,b)=>a-b);
+}
+
+function guardarPrestamo() {
+  const capital = parseNum(document.getElementById('pr-capital').value);
+  const tipo = document.getElementById('pr-tipo').value;
+  const tasaEA = tipo === 'ea_diario' ? parseNum(document.getElementById('pr-tasa').value) : 0;
+  const numCuotas = Math.max(1, parseInt(document.getElementById('pr-cuotas').value, 10) || 1);
+  let valorCuota = parseNum(document.getElementById('pr-valor-cuota').value);
+  const periodicidad = document.getElementById('pr-periodo').value;
+  const fechaInicio = document.getElementById('pr-inicio').value || hoy();
+  const moraActiva = document.getElementById('pr-mora-activa')?.checked || false;
+
+  if (capital <= 0) {
+    alert('Indica el capital del préstamo.');
+    return;
+  }
+  if (tipo === 'ea_diario' && tasaEA <= 0) {
+    alert('Indica la tasa EA (%). El interés se calcula automáticamente.');
+    return;
+  }
+
+  let intereses = 0;
+  let montoTotal = capital;
+
+  if (tipo === 'ea_diario') {
+    const borrador = {
+      capital,
+      intereses: 0,
+      montoTotal: capital,
+      tipoInteres: 'ea_diario',
+      tasaEA,
+      periodicidad,
+      diasFijos: periodicidad === 'dias_fijos' ? leerDiasFijos() : [],
+      diaSemana: periodicidad === 'semanal' ? parseInt(document.getElementById('pr-dia-semana').value, 10) : 1,
+      numCuotas,
+      valorCuota: valorCuota || 0,
+      fechaInicio
+    };
+    const filas = calcularAmortizacionEA(borrador);
+    intereses = Math.round(filas.reduce((s, f) => s + (f.interes || 0), 0));
+    montoTotal = Math.round(filas.reduce((s, f) => s + (f.cuota || 0), 0));
+    if (!valorCuota && filas.length) {
+      // cuota promedio redondeada
+      valorCuota = Math.round(montoTotal / filas.length);
+    }
+  } else {
+    intereses = parseNum(document.getElementById('pr-intereses')?.value);
+    montoTotal = capital + intereses;
+    if (!valorCuota) valorCuota = Math.ceil(montoTotal / numCuotas);
+  }
+
+  const data = {
+    descripcion: document.getElementById('pr-desc').value.trim() || 'Préstamo',
+    capital, intereses, montoTotal,
+    tipoInteres: tipo,
+    tasaEA: tipo === 'ea_diario' ? tasaEA : 0,
+    mostrarTasa: document.getElementById('pr-mostrar-tasa')?.value === 'si',
+    periodicidad,
+    diasFijos: periodicidad === 'dias_fijos' ? leerDiasFijos() : [],
+    diaSemana: periodicidad === 'semanal' ? parseInt(document.getElementById('pr-dia-semana').value, 10) : 1,
+    numCuotas, valorCuota,
+    fechaInicio,
+    fechaProximoPago: document.getElementById('pr-proximo').value || fechaInicio,
+    mora: {
+      activa: moraActiva,
+      tipo: document.getElementById('pr-mora-tipo')?.value || 'porcentaje',
+      valor: parseNum(document.getElementById('pr-mora-valor')?.value),
+      desde: document.getElementById('pr-mora-desde')?.value || ''
+    },
+    migrado: false
+  };
+
+  if (periodicidad === 'dias_fijos' && (!data.diasFijos || !data.diasFijos.length)) {
+    alert('Selecciona o escribe al menos un día del mes para los pagos fijos.');
+    return;
+  }
+
+  const cliente = getCliente(clienteActualId);
+  if (!cliente.prestamos) cliente.prestamos = [];
+
+  if (prestamoEditandoId) {
+    const p = getPrestamo(clienteActualId, prestamoEditandoId);
+    Object.assign(p, data);
+    // no tocamos pagado, movimientos, moraAcumulada
+  } else {
+    const pid = uid();
+    cliente.prestamos.push({
+      id: pid,
+      ...data,
+      pagado: 0,
+      moraAcumulada: 0,
+      movimientos: []
+    });
+    registrarCambio('Préstamo creado: ' + (data.descripcion || '') + ' · ' + formatoCOP.format(data.montoTotal || 0), {
+      clienteId: clienteActualId, prestamoId: pid
+    });
+  }
+  if (prestamoEditandoId) {
+    registrarCambio('Préstamo editado: ' + (data.descripcion || '') + ' · capital ' + formatoCOP.format(data.capital || 0), {
+      clienteId: clienteActualId, prestamoId: prestamoEditandoId
+    });
+  }
+  guardar();
+  cerrarModal();
+  renderCliente();
+}
+
+function eliminarPrestamo(prestamoId) {
+  if (!confirm('¿Eliminar este préstamo y todo su historial?')) return;
+  const c = getCliente(clienteActualId);
+  const p = getPrestamo(clienteActualId, prestamoId);
+  registrarCambio('Préstamo eliminado: ' + (p?.descripcion || prestamoId), { clienteId: clienteActualId, prestamoId });
+  c.prestamos = (c.prestamos || []).filter(x => x.id !== prestamoId);
+  guardar();
+  renderCliente();
+}
+
+/* ---------- Migrar préstamo a otro cliente ---------- */
+function abrirModalMigrar(prestamoId) {
+  const otros = estado.clientes.filter(c => c.id !== clienteActualId);
+  if (!otros.length) {
+    alert('No hay otros clientes. Crea primero el cliente destino.');
+    return;
+  }
+  const p = getPrestamo(clienteActualId, prestamoId);
+  mostrarModal(`
+    <h3>Migrar préstamo a otro cliente</h3>
+    <p class="muted" style="margin-bottom:12px;">
+      Se moverá el préstamo <strong>${esc(p.descripcion || '')}</strong> (con todo su historial de pagos)
+      al cliente que elijas. El cliente actual dejará de verlo.
+    </p>
+    <div class="form-row"><label>Cliente destino</label>
+      <select id="mig-destino">
+        ${otros.map(c => `<option value="${c.id}">${esc(c.nombre)}${c.telefono ? ' — ' + esc(c.telefono) : ''}</option>`).join('')}
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="ejecutarMigracion(${prestamoId})">Migrar</button>
+    </div>
+  `);
+}
+
+function ejecutarMigracion(prestamoId) {
+  const destId = parseInt(document.getElementById('mig-destino').value, 10);
+  const origen = getCliente(clienteActualId);
+  const destino = getCliente(destId);
+  if (!origen || !destino) return;
+
+  const idx = (origen.prestamos || []).findIndex(p => p.id === prestamoId);
+  if (idx < 0) return;
+  const [prestamo] = origen.prestamos.splice(idx, 1);
+  if (!destino.prestamos) destino.prestamos = [];
+  destino.prestamos.push(prestamo);
+
+  guardar();
+  cerrarModal();
+  renderCliente();
+  alert(`Préstamo migrado a ${destino.nombre}.`);
+}
+
+/* ---------- Pagos ---------- */
+function abrirModalPago(prestamoId) {
+  const p = getPrestamo(clienteActualId, prestamoId);
+  if (!p) return;
+  const restante = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+  const moraPend = calcularMoraPendiente(p);
+
+  mostrarModal(`
+    <h3>Registrar pago</h3>
+    <p class="muted">Saldo del préstamo: <strong>${formatoCOP.format(restante)}</strong>
+      ${moraPend > 0 ? ` · Mora estimada: <strong style="color:var(--danger)">${formatoCOP.format(moraPend)}</strong>` : ''}
+    </p>
+    <div class="form-row"><label>Monto del pago (capital + intereses + mora si aplica) *</label>
+      <input id="pago-monto" type="number" min="0" step="1000" value="${(p.valorCuota || 0) + (moraPend > 0 ? moraPend : 0)}"></div>
+    <div class="form-row"><label>De ese monto, ¿cuánto es mora? (opcional)</label>
+      <input id="pago-mora" type="number" min="0" step="1000" value="${moraPend > 0 ? moraPend : 0}"></div>
+    <div class="form-row"><label>Fecha en que se efectuó el pago *</label>
+      <input id="pago-fecha" type="date" value="${hoy()}"></div>
+    <div class="form-row"><label>Tipo de movimiento</label>
+      <select id="pago-tipo">
+        <option value="pago">Pago de cuota / abono general</option>
+        <option value="abono_capital">Abono exclusivo a capital</option>
+        <option value="mora">Solo pago de mora</option>
+      </select>
+    </div>
+    <div class="form-row"><label>Nota (opcional)</label>
+      <input id="pago-nota" placeholder="Ej: Cuota 3 + mora"></div>
+    <div class="form-row"><label>Nueva fecha de próximo pago</label>
+      <input id="pago-proximo" type="date" value="${p.fechaProximoPago || ''}"></div>
+    <div class="note">
+      El recibo PDF incluirá datos del prestamista, del cliente, fechas y montos.
+      La parte marcada como mora se resta del saldo de mora acumulada.
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-success" onclick="registrarPago(${prestamoId})">Registrar y generar recibo</button>
+    </div>
+  `);
+}
+
+function registrarPago(prestamoId) {
+  const p = getPrestamo(clienteActualId, prestamoId);
+  const monto = parseNum(document.getElementById('pago-monto').value);
+  const moraIncluida = parseNum(document.getElementById('pago-mora').value);
+  const fechaPago = document.getElementById('pago-fecha').value;
+  if (monto <= 0) { alert('Indica un monto válido'); return; }
+  if (!fechaPago) { alert('Indica la fecha del pago'); return; }
+
+  const tipo = document.getElementById('pago-tipo').value;
+  const nota = document.getElementById('pago-nota').value.trim();
+  const proximo = document.getElementById('pago-proximo').value;
+
+  // La mora no reduce el montoTotal del préstamo; solo se registra y acumula cobrada
+  const haciaPrestamo = Math.max(0, monto - moraIncluida);
+  p.pagado = (p.pagado || 0) + haciaPrestamo;
+  p.moraAcumulada = (p.moraAcumulada || 0) + moraIncluida;
+
+  if (proximo) p.fechaProximoPago = proximo;
+
+  const mov = {
+    id: uid(),
+    fechaPago,
+    monto,
+    moraIncluida,
+    tipo,
+    nota,
+    fechaGeneracion: new Date().toISOString(),
+    pagadoDespues: p.pagado,
+    restanteDespues: Math.max(0, p.montoTotal - p.pagado)
+  };
+  if (!p.movimientos) p.movimientos = [];
+  p.movimientos.push(mov);
+
+  registrarCambio(
+    'Pago préstamo ' + (p.descripcion || '') + ': ' + formatoCOP.format(monto) +
+    (moraIncluida ? ' (mora ' + formatoCOP.format(moraIncluida) + ')' : ''),
+    { clienteId: clienteActualId, prestamoId }
+  );
+
+  guardar();
+  cerrarModal();
+  renderCliente();
+  generarReciboPDF(clienteActualId, prestamoId, mov);
+}
+
+/* ---------- Tabla de amortización ---------- */
+function generarTablaAmortizacion(prestamoId) {
+  const p = getPrestamo(clienteActualId, prestamoId);
+  if (!p) return;
+  const cont = document.getElementById('amort-' + prestamoId);
+  if (!cont) return;
+
+  const filas = calcularAmortizacion(p);
+  const esEA = p.tipoInteres === 'ea_diario';
+  const res = filas._resumen || null;
+  const tasaDia = esEA ? tasaDiariaEfectiva(p.tasaEA || 0) * 100 : 0;
+
+  let resumenHtml = '';
+  if (esEA && res) {
+    resumenHtml = `
+      <div class="note" style="margin:8px 0;">
+        <strong>Resumen EA ${debeMostrarTasaEA(p) ? (p.tasaEA + '% efectivo anual') : ''}</strong><br>
+        Tasa diaria efectiva ≈ <strong>${tasaDia.toFixed(6)}%</strong> por día
+        (equivalente a (1+EA)<sup>1/365</sup>−1).<br>
+        Total intereses del plan: <strong>${formatoCOP.format(res.totalInteres)}</strong> ·
+        Total a pagar: <strong>${formatoCOP.format(res.totalPagado)}</strong> ·
+        Cuota de referencia: <strong>${formatoCOP.format(res.cuotaReferencia)}</strong>.<br>
+        Cada fila muestra el interés del período (días reales) y el interés de <em>un día</em> sobre el saldo al inicio de ese período.
+      </div>
+    `;
+  }
+
+  cont.innerHTML = `
+    <div style="margin-top:12px;">
+      <strong>Tabla de amortización</strong>
+      <span class="chip">${etiquetaPeriodicidad(p)}</span>
+      ${debeMostrarTasaEA(p) ? `<span class="chip">${p.tasaEA}% EA</span>` : ''}
+      ${p.fechasPagoManual?.length ? '<span class="chip">Fechas manuales</span>' : ''}
+      <p class="muted" style="margin:6px 0 10px;">${textoReglasAmortizacion(p)}</p>
+      ${resumenHtml}
+      <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            ${esEA ? '<th class="text-right">Días</th>' : ''}
+            ${esEA ? '<th class="text-right">Interés / día</th>' : ''}
+            <th class="text-right">Interés período</th>
+            <th class="text-right">Capital</th>
+            <th class="text-right">Cuota</th>
+            <th class="text-right">Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filas.map(f => `
+            <tr>
+              <td>${f.n}</td>
+              ${esEA ? `<td class="text-right">${f.dias != null ? f.dias : '—'}</td>` : ''}
+              ${esEA ? `<td class="text-right">${formatoCOP.format(f.interesDiario || 0)}</td>` : ''}
+              <td class="text-right">${formatoCOP.format(f.interes || 0)}</td>
+              <td class="text-right">${formatoCOP.format(f.capital || 0)}</td>
+              <td class="text-right"><strong>${formatoCOP.format(f.cuota || 0)}</strong></td>
+              <td class="text-right">${formatoCOP.format(f.saldo || 0)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+        ${esEA && res ? `
+        <tfoot>
+          <tr>
+            <td colspan="${esEA ? 3 : 1}"><strong>Totales</strong></td>
+            <td class="text-right"><strong>${formatoCOP.format(res.totalInteres)}</strong></td>
+            <td class="text-right"><strong>${formatoCOP.format(res.totalCapital)}</strong></td>
+            <td class="text-right"><strong>${formatoCOP.format(res.totalPagado)}</strong></td>
+            <td></td>
+          </tr>
+        </tfoot>` : ''}
+      </table>
+      </div>
+      <div class="btn-group" style="margin-top:10px;">
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('amort-${prestamoId}').innerHTML=''">Ocultar</button>
+        <button class="btn btn-outline btn-sm" onclick="abrirModalFechasCuotas(${prestamoId})">📅 Fechas de cuotas</button>
+        <button class="btn btn-primary btn-sm" onclick="descargarAmortizacionPDF(${prestamoId})">Descargar PDF</button>
+      </div>
+    </div>
+  `;
+  p._ultimaAmortizacion = filas;
+}
+
+function textoReglasAmortizacion(p) {
+  if (p.tipoInteres === 'sin_interes') {
+    return 'Sin interés: el total pactado se distribuye en las cuotas. No hay ahorro por pago anticipado.';
+  }
+  if (p.tipoInteres === 'fijo_distribuido') {
+    return 'Interés fijo distribuido: el interés total se reparte entre las cuotas. Un pago anticipado puede evitar el interés de cuotas aún no vencidas; los abonos a capital reducen el saldo.';
+  }
+  return 'Interés Efectivo Anual (EA) día a día: el interés de cada período es saldo×((1+EA)^(días/365)−1) con los días reales entre pagos. ' +
+    'La columna «Interés / día» es lo que genera un solo día sobre el saldo al inicio de ese período. ' +
+    'Si pagas antes, no se genera el interés de los días no transcurridos. Los abonos a capital bajan la base del próximo período.';
+}
+
+/** Días entre dos fechas YYYY-MM-DD (calendario) */
+function diasEntre(f1, f2) {
+  if (!f1 || !f2) return 0;
+  const a = new Date(String(f1).slice(0, 10) + 'T12:00:00');
+  const b = new Date(String(f2).slice(0, 10) + 'T12:00:00');
+  if (isNaN(a.getTime()) || isNaN(b.getTime())) return 0;
+  return Math.max(0, Math.round((b - a) / (24 * 3600 * 1000)));
+}
+
+/**
+ * Matemática EA (Efectivo Anual) — única fuente de verdad.
+ * tasaEAPct: ej. 24 para 24% EA
+ * Interés compuesto continuo por días: saldo * ((1+EA)^(días/365) - 1)
+ */
+function factorEA(tasaEAPct, dias) {
+  const ea = (Number(tasaEAPct) || 0) / 100;
+  const d = Math.max(0, Number(dias) || 0);
+  if (ea <= 0 || d <= 0) return 0;
+  return Math.pow(1 + ea, d / 365) - 1;
+}
+
+/** Interés generado en `dias` sobre `saldo` a tasa EA % */
+function interesEA(saldo, tasaEAPct, dias) {
+  const s = Math.max(0, Number(saldo) || 0);
+  if (s <= 0) return 0;
+  return s * factorEA(tasaEAPct, dias);
+}
+
+/** Tasa diaria efectiva equivalente a la EA: (1+EA)^(1/365) - 1 */
+function tasaDiariaEfectiva(tasaEAPct) {
+  const ea = (Number(tasaEAPct) || 0) / 100;
+  if (ea <= 0) return 0;
+  return Math.pow(1 + ea, 1 / 365) - 1;
+}
+
+/** Interés que genera 1 día sobre el saldo a esa EA */
+function interesUnDia(saldo, tasaEAPct) {
+  return interesEA(saldo, tasaEAPct, 1);
+}
+
+/**
+ * Amortización EA día a día (coherente):
+ * - Cada período usa los días REALES entre fechas de pago.
+ * - interés_período = saldo * ((1+EA)^(días/365) - 1)
+ * - interes_diario ≈ interés de 1 día sobre el saldo al inicio del período
+ * - Cuota: la indicada por el usuario, o cuota nivelada (francés) con tasa del período medio.
+ * - Última cuota liquida capital restante + interés del último tramo.
+ */
+function calcularAmortizacionEA(p) {
+  const n = Math.max(1, p.numCuotas || 1);
+  const capital = Math.max(0, Number(p.capital) || 0);
+  const tasaEAPct = Number(p.tasaEA) || 0;
+  const fechas = generarFechasPago(p, n);
+  const inicio = (p.fechaInicio && fechaValida(p.fechaInicio)) ? p.fechaInicio : hoy();
+
+  const diasPeriodos = [];
+  let prev = inicio;
+  for (let i = 0; i < n; i++) {
+    const f = fechas[i] || prev;
+    let d = diasEntre(prev, f);
+    if (d <= 0) {
+      if (p.periodicidad === 'semanal') d = 7;
+      else if (p.periodicidad === 'quincenal') d = 15;
+      else if (p.periodicidad === 'dias_fijos') d = 15;
+      else d = 30;
+    }
+    diasPeriodos.push(d);
+    prev = f;
+  }
+
+  let cuotaFija = Number(p.valorCuota) || 0;
+  if (!cuotaFija && capital > 0) {
+    const diasMed = diasPeriodos.reduce((s, d) => s + d, 0) / Math.max(1, n);
+    const iPer = factorEA(tasaEAPct, diasMed);
+    if (iPer > 0) {
+      cuotaFija = capital * (iPer * Math.pow(1 + iPer, n)) / (Math.pow(1 + iPer, n) - 1);
+    } else {
+      cuotaFija = capital / n;
+    }
+    cuotaFija = Math.ceil(cuotaFija);
+  } else if (!cuotaFija) {
+    cuotaFija = Math.ceil(capital / Math.max(1, n));
+  }
+
+  const filas = [];
+  let saldoCap = capital;
+  prev = inicio;
+  let totalInteres = 0;
+  let totalCapital = 0;
+
+  for (let i = 0; i < n; i++) {
+    const fecha = fechas[i] || '';
+    const dias = diasPeriodos[i] || 30;
+    const saldoAntes = saldoCap;
+
+    // Interés del período (EA compuesto por días exactos)
+    let interes = interesEA(saldoAntes, tasaEAPct, dias);
+    interes = Math.round(interes * 100) / 100; // centavos internos, redondeo visual después
+    interes = Math.round(interes); // pesos enteros COP
+
+    // Interés de UN día sobre este saldo (referencia diaria)
+    const interesDiario = Math.round(interesUnDia(saldoAntes, tasaEAPct));
+
+    const esUltima = i === n - 1;
+    let cap, cuota;
+    if (esUltima) {
+      cap = saldoCap;
+      cuota = cap + interes;
+    } else {
+      cuota = cuotaFija;
+      cap = cuota - interes;
+      if (cap < 0) {
+        // La cuota no alcanza a cubrir el interés: se paga solo interés (capital no baja)
+        cap = 0;
+        cuota = interes;
+      }
+      if (cap > saldoCap) {
+        cap = saldoCap;
+        cuota = cap + interes;
+      }
+    }
+
+    saldoCap = Math.max(0, Math.round(saldoCap - cap));
+    totalInteres += interes;
+    totalCapital += Math.round(cap);
+
+    filas.push({
+      n: i + 1,
+      fecha,
+      desde: prev,
+      dias,
+      cuota: Math.round(cuota),
+      capital: Math.round(cap),
+      interes: Math.round(interes),
+      interesDiario: Math.round(interesDiario),
+      saldoAntes: Math.round(saldoAntes),
+      saldo: saldoCap,
+      tasaEA: tasaEAPct
+    });
+    prev = fecha || prev;
+  }
+
+  filas._resumen = {
+    totalInteres,
+    totalCapital,
+    totalPagado: totalInteres + totalCapital,
+    cuotaReferencia: cuotaFija,
+    tasaDiariaPct: tasaDiariaEfectiva(tasaEAPct) * 100
+  };
+  return filas;
+}
+
+function calcularAmortizacion(p) {
+  const n = Math.max(1, p.numCuotas || 1);
+  const capital = p.capital || 0;
+  const interesesTotales = p.intereses || 0;
+  const total = p.montoTotal || (capital + interesesTotales);
+  const fechas = generarFechasPago(p, n);
+
+  if (p.tipoInteres === 'ea_diario') {
+    return calcularAmortizacionEA(p);
+  }
+
+  const filas = [];
+  let saldo = total;
+  const inicio = p.fechaInicio || hoy();
+
+  if (p.tipoInteres === 'sin_interes' || interesesTotales === 0) {
+    const cuotaBase = Math.floor(total / n);
+    let acumulado = 0;
+    let prev = inicio;
+    for (let i = 0; i < n; i++) {
+      const esUltima = i === n - 1;
+      const cuota = esUltima ? (total - acumulado) : cuotaBase;
+      acumulado += cuota;
+      saldo -= cuota;
+      filas.push({
+        n: i + 1,
+        desde: prev,
+        fecha: fechas[i] || '',
+        dias: diasEntre(prev, fechas[i] || prev) || undefined,
+        cuota, capital: cuota, interes: 0, interesDiario: 0,
+        saldo: Math.max(0, saldo)
+      });
+      prev = fechas[i] || prev;
+    }
+  } else {
+    // fijo_distribuido
+    const capCuota = Math.floor(capital / n);
+    const intCuota = Math.floor(interesesTotales / n);
+    let acumCap = 0, acumInt = 0;
+    let prev = inicio;
+    for (let i = 0; i < n; i++) {
+      const esUltima = i === n - 1;
+      const c = esUltima ? (capital - acumCap) : capCuota;
+      const inte = esUltima ? (interesesTotales - acumInt) : intCuota;
+      acumCap += c; acumInt += inte;
+      const cuota = c + inte;
+      saldo -= cuota;
+      filas.push({
+        n: i + 1,
+        desde: prev,
+        fecha: fechas[i] || '',
+        dias: diasEntre(prev, fechas[i] || prev) || undefined,
+        cuota, capital: c, interes: inte, interesDiario: 0,
+        saldo: Math.max(0, saldo)
+      });
+      prev = fechas[i] || prev;
+    }
+  }
+  return filas;
+}
+
+/* ---------- PDF Recibo ---------- */
+function generarReciboPDF(clienteId, prestamoId, movimiento) {
+  const cliente = getCliente(clienteId);
+  const p = getPrestamo(clienteId, prestamoId);
+  const pm = estado.prestamista;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const restante = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+  const moraPend = calcularMoraPendiente(p);
+  const fechaGen = new Date().toLocaleDateString('es-CO', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
+
+  doc.setDrawColor(30, 30, 30);
+  doc.setLineWidth(0.5);
+  doc.rect(12, 12, 186, 170);
+
+  doc.setFontSize(16);
+  doc.setFont(undefined, 'bold');
+  doc.text('RECIBO DE PAGO', 105, 24, { align: 'center' });
+  doc.setFontSize(10);
+  doc.setFont(undefined, 'normal');
+  doc.setTextColor(80);
+  doc.text('Sistema de Préstamos', 105, 31, { align: 'center' });
+  doc.setTextColor(0);
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('PRESTAMISTA', 20, 44);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(10);
+  let y = 50;
+  doc.text(pm.nombre || '(Sin nombre configurado)', 20, y);
+  if (pm.documento) { y += 6; doc.text('Doc: ' + pm.documento, 20, y); }
+  if (pm.telefono) { y += 6; doc.text('Tel: ' + pm.telefono, 20, y); }
+  if (pm.direccion) { y += 6; doc.text(pm.direccion, 20, y); }
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('CLIENTE / DEUDOR', 110, 44);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(10);
+  y = 50;
+  doc.text(cliente.nombre || '', 110, y);
+  if (cliente.documento) { y += 6; doc.text('Doc: ' + cliente.documento, 110, y); }
+  if (cliente.telefono) { y += 6; doc.text('Tel: ' + cliente.telefono, 110, y); }
+
+  doc.setDrawColor(180);
+  doc.line(20, 78, 190, 78);
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(0);
+  doc.text('DETALLE DEL PAGO', 20, 88);
+
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(10);
+  const tipoTxt = movimiento.tipo === 'abono_capital' ? 'Abono a capital'
+    : (movimiento.tipo === 'mora' ? 'Pago de mora' : 'Pago / cuota');
+  const lineas = [
+    ['Referencia préstamo:', p.descripcion || '—'],
+    ['Fecha del pago:', formatFecha(movimiento.fechaPago)],
+    ['Fecha de generación:', fechaGen],
+    ['Tipo:', tipoTxt],
+    ['Monto recibido:', formatoCOP.format(movimiento.monto)],
+  ];
+  if (movimiento.moraIncluida > 0) {
+    lineas.push(['De los cuales mora:', formatoCOP.format(movimiento.moraIncluida)]);
+  }
+  lineas.push(
+    ['Total pagado a la fecha:', formatoCOP.format(p.pagado)],
+    ['Saldo restante (préstamo):', formatoCOP.format(restante)]
+  );
+  if (p.mora?.activa && p.mora?.desde) {
+    lineas.push(['Mora se cobra a partir de:', formatFecha(p.mora.desde)]);
+    lineas.push(['Mora pendiente estimada:', formatoCOP.format(moraPend)]);
+  }
+  lineas.push(['Próximo pago:', formatFecha(p.fechaProximoPago)]);
+  if (debeMostrarTasaEA(p)) {
+    lineas.push(['Tasa EA del préstamo:', p.tasaEA + '%']);
+  }
+  y = 96;
+  lineas.forEach(([label, val]) => {
+    doc.setFont(undefined, 'normal');
+    doc.text(label, 20, y);
+    doc.setFont(undefined, 'bold');
+    doc.text(String(val), 105, y);
+    y += 7;
+  });
+
+  if (movimiento.nota) {
+    doc.setFont(undefined, 'normal');
+    doc.text('Nota: ' + movimiento.nota, 20, y + 2);
+  }
+
+  doc.setFontSize(8);
+  doc.setTextColor(120);
+  doc.text('Documento generado electrónicamente. Conserve este recibo como constancia de pago.', 105, 175, { align: 'center' });
+
+  doc.save(`recibo_${(cliente.nombre || 'cliente').replace(/\s+/g, '_')}_${movimiento.fechaPago}.pdf`);
+}
+
+function descargarReciboMovimiento(prestamoId, movId) {
+  const p = getPrestamo(clienteActualId, prestamoId);
+  const mov = (p.movimientos || []).find(m => m.id === movId);
+  if (!mov) return;
+  generarReciboPDF(clienteActualId, prestamoId, mov);
+}
+
+/* ---------- PDF Amortización ---------- */
+function descargarAmortizacionPDF(prestamoId) {
+  const cliente = getCliente(clienteActualId);
+  const p = getPrestamo(clienteActualId, prestamoId);
+  const filas = p._ultimaAmortizacion || calcularAmortizacion(p);
+  descargarAmortizacionPDFGenerico({
+    titulo: 'TABLA DE AMORTIZACIÓN',
+    subtitulo: `Cliente: ${cliente?.nombre || '—'} · ${p.descripcion || 'Préstamo'}`,
+    p,
+    filas
+  });
+}
+
+/** PDF de amortización sin columnas de fechas */
+function descargarAmortizacionPDFGenerico({ titulo, subtitulo, p, filas }) {
+  const esEA = p.tipoInteres === 'ea_diario';
+  const res = filas._resumen || null;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  doc.setFontSize(14);
+  doc.setFont(undefined, 'bold');
+  doc.text(titulo || 'TABLA DE AMORTIZACIÓN', 105, 16, { align: 'center' });
+
+  doc.setFontSize(9);
+  doc.setFont(undefined, 'normal');
+  let y = 26;
+  if (subtitulo) { doc.text(subtitulo, 14, y); y += 6; }
+  doc.text(`Capital: ${formatoCOP.format(p.capital || 0)}  |  Intereses: ${formatoCOP.format(p.intereses || (res && res.totalInteres) || 0)}  |  Total: ${formatoCOP.format(p.montoTotal || (res && res.totalPagado) || 0)}`, 14, y);
+  y += 6;
+  doc.text(`Periodicidad: ${etiquetaPeriodicidad(p)} · Cuotas: ${p.numCuotas || filas.length}`, 14, y);
+  y += 6;
+  if (debeMostrarTasaEA(p)) {
+    doc.text(`Tasa: ${p.tasaEA}% EA  ·  Tasa diaria ≈ ${(tasaDiariaEfectiva(p.tasaEA) * 100).toFixed(6)}%`, 14, y);
+    y += 6;
+  }
+
+  y += 4;
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(8);
+  let x = 14;
+  doc.text('#', x, y); x += 12;
+  if (esEA) { doc.text('Días', x, y); x += 22; doc.text('Int/día', x, y); x += 32; }
+  doc.text('Interés', x, y); x += 36;
+  doc.text('Capital', x, y); x += 36;
+  doc.text('Cuota', x, y); x += 36;
+  doc.text('Saldo', x, y);
+  doc.setFont(undefined, 'normal');
+  y += 5;
+
+  filas.forEach(f => {
+    if (y > 280) { doc.addPage(); y = 20; }
+    x = 14;
+    doc.text(String(f.n), x, y); x += 12;
+    if (esEA) {
+      doc.text(String(f.dias != null ? f.dias : '—'), x, y); x += 22;
+      doc.text(formatoCOP.format(f.interesDiario || 0), x, y); x += 32;
+    }
+    doc.text(formatoCOP.format(f.interes || 0), x, y); x += 36;
+    doc.text(formatoCOP.format(f.capital || 0), x, y); x += 36;
+    doc.text(formatoCOP.format(f.cuota || 0), x, y); x += 36;
+    doc.text(formatoCOP.format(f.saldo || 0), x, y);
+    y += 5;
+  });
+
+  if (res) {
+    y += 6;
+    doc.setFont(undefined, 'bold');
+    doc.text(`Totales — Intereses: ${formatoCOP.format(res.totalInteres || 0)}  ·  Capital: ${formatoCOP.format(res.totalCapital || 0)}  ·  Total: ${formatoCOP.format(res.totalPagado || 0)}`, 14, y);
+  }
+
+  const nombre = (subtitulo || 'simulacion').replace(/[^\w\-]+/g, '_').slice(0, 40);
+  doc.save(`amortizacion_${nombre}.pdf`);
+}
+
+/* ---------- Estado actual del préstamo (PDF) ---------- */
+function descargarEstadoPrestamo(prestamoId) {
+  const cliente = getCliente(clienteActualId);
+  const p = getPrestamo(clienteActualId, prestamoId);
+  if (!cliente || !p) return;
+  const pm = estado.prestamista;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const restante = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+  const moraPend = calcularMoraPendiente(p);
+  const fechaGen = new Date().toLocaleDateString('es-CO', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
+
+  const tipoLabel = {
+    sin_interes: 'Sin interés',
+    fijo_distribuido: 'Interés fijo distribuido',
+    ea_diario: 'Interés EA (diario)'
+  }[p.tipoInteres] || p.tipoInteres;
+
+  doc.setDrawColor(30, 30, 30);
+  doc.setLineWidth(0.5);
+  doc.rect(12, 12, 186, 250);
+
+  doc.setFontSize(15);
+  doc.setFont(undefined, 'bold');
+  doc.text('ESTADO ACTUAL DEL PRÉSTAMO', 105, 24, { align: 'center' });
+  doc.setFontSize(9);
+  doc.setFont(undefined, 'normal');
+  doc.setTextColor(80);
+  doc.text('Generado: ' + fechaGen, 105, 31, { align: 'center' });
+  doc.setTextColor(0);
+
+  // Prestamista
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(10);
+  doc.text('PRESTAMISTA', 20, 42);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(9);
+  let y = 48;
+  doc.text(pm.nombre || '(Sin nombre)', 20, y);
+  if (pm.documento) { y += 5; doc.text('Doc: ' + pm.documento, 20, y); }
+  if (pm.telefono) { y += 5; doc.text('Tel: ' + pm.telefono, 20, y); }
+
+  // Cliente
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(10);
+  doc.text('CLIENTE', 110, 42);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(9);
+  y = 48;
+  doc.text(cliente.nombre || '', 110, y);
+  if (cliente.documento) { y += 5; doc.text('Doc: ' + cliente.documento, 110, y); }
+  if (cliente.telefono) { y += 5; doc.text('Tel: ' + cliente.telefono, 110, y); }
+
+  doc.setDrawColor(180);
+  doc.line(20, 68, 190, 68);
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('DETALLE DEL PRÉSTAMO', 20, 78);
+
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(9);
+  const filas = [
+    ['Referencia:', p.descripcion || '—'],
+    ['Tipo de interés:', tipoLabel],
+    ['Periodicidad:', etiquetaPeriodicidad(p)],
+    ['Fecha de inicio:', formatFecha(p.fechaInicio)],
+    ['Próximo pago:', formatFecha(p.fechaProximoPago)],
+    ['Número de cuotas:', String(p.numCuotas || '—')],
+    ['Valor cuota aprox.:', formatoCOP.format(p.valorCuota || 0)],
+  ];
+  if (debeMostrarTasaEA(p)) filas.push(['Tasa EA:', p.tasaEA + '%']);
+  // Mora detallada solo si aplica
+  lineasMoraDocumento(p).forEach(([lab, val]) => filas.push([lab, val]));
+
+  y = 86;
+  filas.forEach(([lab, val]) => {
+    doc.setFont(undefined, 'normal');
+    doc.text(lab, 20, y);
+    doc.setFont(undefined, 'bold');
+    doc.text(String(val), 85, y);
+    y += 6;
+  });
+
+  y += 4;
+  doc.setDrawColor(180);
+  doc.line(20, y, 190, y);
+  y += 8;
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('RESUMEN DE SALDOS', 20, y);
+  y += 8;
+
+  doc.setFontSize(10);
+  const saldos = [
+    ['Capital original:', formatoCOP.format(p.capital || 0)],
+    ['Intereses pactados:', formatoCOP.format(p.intereses || 0)],
+    ['Total pactado:', formatoCOP.format(p.montoTotal || 0)],
+    ['Total pagado:', formatoCOP.format(p.pagado || 0)],
+    ['Saldo restante (préstamo):', formatoCOP.format(restante)],
+  ];
+  if (p.mora?.activa && p.mora?.desde) {
+    saldos.push(['Mora a partir de:', formatFecha(p.mora.desde)]);
+    saldos.push(['Mora pendiente estimada:', formatoCOP.format(moraPend)]);
+  }
+  saldos.push(['TOTAL ADEUDADO:', formatoCOP.format(restante + moraPend)]);
+  saldos.forEach(([lab, val], i) => {
+    const esTotal = i === saldos.length - 1;
+    doc.setFont(undefined, esTotal ? 'bold' : 'normal');
+    doc.setFontSize(esTotal ? 11 : 10);
+    doc.text(lab, 20, y);
+    doc.text(val, 190, y, { align: 'right' });
+    y += esTotal ? 8 : 6;
+  });
+
+  // Últimos movimientos
+  const movs = (p.movimientos || []).slice().reverse().slice(0, 8);
+  if (movs.length) {
+    y += 6;
+    doc.setDrawColor(180);
+    doc.line(20, y, 190, y);
+    y += 8;
+    doc.setFont(undefined, 'bold');
+    doc.setFontSize(11);
+    doc.text('ÚLTIMOS MOVIMIENTOS', 20, y);
+    y += 7;
+    doc.setFontSize(8);
+    doc.setFont(undefined, 'bold');
+    doc.text('Fecha', 20, y);
+    doc.text('Monto', 55, y);
+    doc.text('Tipo', 95, y);
+    doc.text('Nota', 130, y);
+    doc.setFont(undefined, 'normal');
+    y += 5;
+    movs.forEach(m => {
+      if (y > 250) return;
+      const tipoTxt = m.tipo === 'abono_capital' ? 'Abono capital' : (m.tipo === 'mora' ? 'Mora' : 'Pago');
+      doc.text(formatFecha(m.fechaPago), 20, y);
+      doc.text(formatoCOP.format(m.monto), 55, y);
+      doc.text(tipoTxt, 95, y);
+      doc.text((m.nota || '').slice(0, 28), 130, y);
+      y += 5;
+    });
+  }
+
+  doc.setFontSize(8);
+  doc.setTextColor(120);
+  doc.text('Documento informativo del estado del préstamo a la fecha de generación.', 105, 255, { align: 'center' });
+
+  doc.save(`estado_prestamo_${(cliente.nombre || 'cliente').replace(/\s+/g, '_')}_${(p.descripcion || 'prestamo').replace(/\s+/g, '_').slice(0, 20)}.pdf`);
+}
+
+/* ---------- Estado de cuenta general del cliente (colilla PDF) ---------- */
+function descargarEstadoCuentaCliente() {
+  const cliente = getCliente(clienteActualId);
+  if (!cliente) return;
+  const pm = estado.prestamista;
+  const prestamos = cliente.prestamos || [];
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const fechaGen = new Date().toLocaleDateString('es-CO', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
+
+  let totalPactado = 0, totalPagado = 0, totalRestante = 0, totalMora = 0;
+  prestamos.forEach(p => {
+    totalPactado += (p.montoTotal || 0);
+    totalPagado += (p.pagado || 0);
+    totalRestante += Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+    totalMora += calcularMoraPendiente(p);
+  });
+
+  doc.setDrawColor(30, 30, 30);
+  doc.setLineWidth(0.5);
+  doc.rect(12, 12, 186, 270);
+
+  doc.setFontSize(15);
+  doc.setFont(undefined, 'bold');
+  doc.text('ESTADO DE CUENTA', 105, 24, { align: 'center' });
+  doc.setFontSize(10);
+  doc.setFont(undefined, 'normal');
+  doc.setTextColor(80);
+  doc.text('Colilla consolidada del cliente', 105, 30, { align: 'center' });
+  doc.text('Generado: ' + fechaGen, 105, 36, { align: 'center' });
+  doc.setTextColor(0);
+
+  // Prestamista
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(10);
+  doc.text('PRESTAMISTA', 20, 48);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(9);
+  let y = 54;
+  doc.text(pm.nombre || '(Sin nombre configurado)', 20, y);
+  if (pm.documento) { y += 5; doc.text('Doc: ' + pm.documento, 20, y); }
+  if (pm.telefono) { y += 5; doc.text('Tel: ' + pm.telefono, 20, y); }
+  if (pm.direccion) { y += 5; doc.text(pm.direccion, 20, y); }
+
+  // Cliente
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(10);
+  doc.text('CLIENTE', 110, 48);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(9);
+  y = 54;
+  doc.text(cliente.nombre || '', 110, y);
+  if (cliente.documento) { y += 5; doc.text('Doc: ' + cliente.documento, 110, y); }
+  if (cliente.telefono) { y += 5; doc.text('Tel: ' + cliente.telefono, 110, y); }
+
+  doc.setDrawColor(180);
+  doc.line(20, 78, 190, 78);
+
+  // Resumen global del cliente
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('RESUMEN GENERAL', 20, 88);
+
+  doc.setFontSize(10);
+  y = 96;
+  const resumen = [
+    ['Cantidad de préstamos:', String(prestamos.length)],
+    ['Total pactado (todos):', formatoCOP.format(totalPactado)],
+    ['Total pagado:', formatoCOP.format(totalPagado)],
+    ['Saldo restante (préstamos):', formatoCOP.format(totalRestante)],
+  ];
+  if (totalMora > 0) {
+    resumen.push(['Mora pendiente estimada:', formatoCOP.format(totalMora)]);
+  }
+  resumen.push(['TOTAL ADEUDADO:', formatoCOP.format(totalRestante + totalMora)]);
+  resumen.forEach(([lab, val], i) => {
+    const esTotal = i === resumen.length - 1;
+    doc.setFont(undefined, esTotal ? 'bold' : 'normal');
+    doc.setFontSize(esTotal ? 11 : 10);
+    doc.text(lab, 20, y);
+    doc.text(val, 190, y, { align: 'right' });
+    y += esTotal ? 9 : 7;
+  });
+
+  y += 4;
+  doc.setDrawColor(180);
+  doc.line(20, y, 190, y);
+  y += 8;
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('DETALLE POR PRÉSTAMO', 20, y);
+  y += 8;
+
+  if (!prestamos.length) {
+    doc.setFont(undefined, 'normal');
+    doc.setFontSize(9);
+    doc.text('Este cliente no tiene préstamos registrados.', 20, y);
+  } else {
+    prestamos.forEach((p, idx) => {
+      if (y > 250) {
+        doc.addPage();
+        doc.setDrawColor(30, 30, 30);
+        doc.setLineWidth(0.5);
+        doc.rect(12, 12, 186, 270);
+        y = 24;
+      }
+      const rest = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+      const mora = calcularMoraPendiente(p);
+
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(9);
+      doc.text(`${idx + 1}. ${p.descripcion || 'Préstamo'}`, 20, y);
+      y += 5;
+      doc.setFont(undefined, 'normal');
+      doc.setFontSize(8);
+      doc.text(`Periodicidad: ${etiquetaPeriodicidad(p)}  ·  Próximo pago: ${formatFecha(p.fechaProximoPago)}`, 22, y);
+      y += 5;
+      if (debeMostrarTasaEA(p)) {
+        doc.text(`Tasa EA: ${p.tasaEA}%`, 22, y);
+        y += 5;
+      }
+      doc.text(`Pactado: ${formatoCOP.format(p.montoTotal || 0)}  ·  Pagado: ${formatoCOP.format(p.pagado || 0)}  ·  Restante: ${formatoCOP.format(rest)}`, 22, y);
+      y += 5;
+      if (p.mora?.activa && p.mora?.desde) {
+        doc.setTextColor(200, 0, 0);
+        doc.text(`Mora a partir de: ${formatFecha(p.mora.desde)}  ·  Pendiente: ${formatoCOP.format(mora)}  ·  Adeudado: ${formatoCOP.format(rest + mora)}`, 22, y);
+        doc.setTextColor(0);
+        y += 5;
+      }
+      // Último movimiento breve
+      const ult = (p.movimientos || []).slice(-1)[0];
+      if (ult) {
+        doc.text(`Último pago: ${formatFecha(ult.fechaPago)} — ${formatoCOP.format(ult.monto)}`, 22, y);
+        y += 5;
+      }
+      y += 4;
+    });
+  }
+
+  // Rentas en el estado de cuenta general
+  const rentas = cliente.rentas || [];
+  if (rentas.length) {
+    y += 6;
+    if (y > 240) {
+      doc.addPage();
+      doc.setDrawColor(30, 30, 30);
+      doc.setLineWidth(0.5);
+      doc.rect(12, 12, 186, 270);
+      y = 24;
+    }
+    doc.setDrawColor(180);
+    doc.line(20, y, 190, y);
+    y += 8;
+    doc.setFont(undefined, 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(0);
+    doc.text('RENTAS', 20, y);
+    y += 8;
+    rentas.forEach((r, idx) => {
+      if (y > 250) {
+        doc.addPage();
+        doc.setDrawColor(30, 30, 30);
+        doc.setLineWidth(0.5);
+        doc.rect(12, 12, 186, 270);
+        y = 24;
+      }
+      const deuda = calcularDeudaRenta(r);
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(0);
+      doc.text(`${idx + 1}. ${r.descripcion || 'Renta'}`, 20, y);
+      y += 5;
+      doc.setFont(undefined, 'normal');
+      doc.setFontSize(8);
+      doc.text(`${etiquetaPeriodicidadRenta(r)}  ·  Valor: ${formatoCOP.format(r.valor || 0)}  ·  Próximo: ${formatFecha(r.fechaProximoPago)}`, 22, y);
+      y += 5;
+      doc.text(`Pendientes: ${deuda.periodosPendientes} período(s)  ·  Deuda: ${formatoCOP.format(deuda.montoPendiente)}  ·  Cobrado: ${formatoCOP.format(r.pagado || 0)}`, 22, y);
+      y += 6;
+    });
+  }
+
+  doc.setFontSize(8);
+  doc.setTextColor(120);
+  const pieY = y > 260 ? 275 : Math.min(275, y + 10);
+  doc.text('Documento informativo del estado de cuenta consolidado a la fecha de generación.', 105, pieY, { align: 'center' });
+
+  doc.save(`estado_cuenta_${(cliente.nombre || 'cliente').replace(/\s+/g, '_')}.pdf`);
+}
+
+/* =========================================================
+   RENTAS
+   ========================================================= */
+let rentaEditandoId = null;
+
+function abrirModalRenta() {
+  if (!getCliente(clienteActualId)) {
+    alert('Selecciona un cliente primero (entra a su ficha).');
+    return;
+  }
+  rentaEditandoId = null;
+  abrirFormularioRenta(null);
+}
+function abrirModalEditarRenta(rentaId) {
+  rentaEditandoId = rentaId;
+  abrirFormularioRenta(getRenta(clienteActualId, rentaId));
+}
+
+function abrirFormularioRenta(r) {
+  const esEdicion = !!r;
+  mostrarModal(`
+    <h3>${esEdicion ? 'Editar renta' : 'Nueva renta'}</h3>
+    <div class="form-row"><label>Descripción / concepto</label>
+      <input id="rn-desc" value="${esc(r?.descripcion || '')}" placeholder="Ej: Arriendo local, habitación..."></div>
+    <div class="form-row"><label>Valor de cada período *</label>
+      <input id="rn-valor" type="number" min="0" step="1000" value="${r?.valor ?? ''}"></div>
+
+    <div class="form-row"><label>Frecuencia de cobro</label>
+      <select id="rn-periodo" onchange="toggleCamposPeriodicidadRenta()">
+        <option value="mensual" ${(!r?.periodicidad || r.periodicidad==='mensual')?'selected':''}>Mensual</option>
+        <option value="quincenal" ${r?.periodicidad==='quincenal'?'selected':''}>Quincenal</option>
+        <option value="semanal" ${r?.periodicidad==='semanal'?'selected':''}>Semanal</option>
+        <option value="dias_fijos" ${r?.periodicidad==='dias_fijos'?'selected':''}>Días fijos del mes</option>
+      </select>
+    </div>
+
+    <div id="rn-campos-semanal" class="${r?.periodicidad==='semanal'?'':'hidden'}">
+      <div class="form-row"><label>Día de la semana</label>
+        <select id="rn-dia-semana">
+          ${DIAS_SEMANA.map((nombre, i) =>
+            `<option value="${i}" ${(r?.diaSemana ?? 1) === i ? 'selected' : ''}>${nombre}</option>`
+          ).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div id="rn-campos-dias" class="${r?.periodicidad==='dias_fijos'?'':'hidden'}">
+      <div class="form-row">
+        <label>Días del mes</label>
+        <div class="check-group">
+          ${[1,5,10,15,20,25,28,30].map(d => `
+            <label><input type="checkbox" class="rn-dia-check" value="${d}" ${(r?.diasFijos||[]).includes(d)?'checked':''}> ${d}</label>
+          `).join('')}
+        </div>
+        <input id="rn-dias-custom" style="margin-top:6px" placeholder="O personalizados: 7, 22" value="${esc((r?.diasFijos||[]).join(','))}">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-row"><label>Fecha de inicio *</label>
+        <input id="rn-inicio" type="date" value="${r?.fechaInicio || hoy()}"></div>
+      <div class="form-row"><label>Próximo cobro</label>
+        <input id="rn-proximo" type="date" value="${r?.fechaProximoPago || r?.fechaInicio || hoy()}"></div>
+    </div>
+
+    <div class="form-row">
+      <label><input type="checkbox" id="rn-activa" ${r?.activa !== false ? 'checked' : ''} style="width:auto;margin-right:6px;"> Renta activa (si se desactiva no acumula períodos nuevos)</label>
+    </div>
+
+    ${esEdicion ? `
+      <div class="form-row"><label>Períodos ya cobrados (ajuste manual)</label>
+        <input id="rn-periodos-cobrados" type="number" min="0" value="${r?.periodosCobrados ?? 0}">
+        <p class="muted">Úsalo si necesitas alinear el contador con la realidad.</p>
+      </div>
+    ` : ''}
+
+    <div class="note">
+      La deuda de renta se calcula según los períodos vencidos desde la fecha de inicio
+      menos los períodos ya cobrados. Al registrar un cobro indics cuántos períodos cubre ese pago.
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarRenta()">Guardar renta</button>
+    </div>
+  `);
+  toggleCamposPeriodicidadRenta();
+}
+
+function toggleCamposPeriodicidadRenta() {
+  const per = document.getElementById('rn-periodo')?.value;
+  const sem = document.getElementById('rn-campos-semanal');
+  const dias = document.getElementById('rn-campos-dias');
+  if (sem) sem.classList.toggle('hidden', per !== 'semanal');
+  if (dias) dias.classList.toggle('hidden', per !== 'dias_fijos');
+}
+
+function leerDiasFijosRenta() {
+  const checks = document.querySelectorAll('.rn-dia-check:checked');
+  const fromChecks = Array.from(checks).map(c => parseInt(c.value, 10));
+  const custom = (document.getElementById('rn-dias-custom')?.value || '')
+    .split(/[,;\s]+/).map(s => parseInt(s, 10)).filter(n => n >= 1 && n <= 31);
+  return Array.from(new Set([...fromChecks, ...custom])).sort((a,b)=>a-b);
+}
+
+function guardarRenta() {
+  try {
+    const elValor = document.getElementById('rn-valor');
+    const elPeriodo = document.getElementById('rn-periodo');
+    const elInicio = document.getElementById('rn-inicio');
+    if (!elValor || !elPeriodo || !elInicio) {
+      alert('No se encontró el formulario de renta. Cierra el modal e inténtalo de nuevo.');
+      return;
+    }
+
+    const valor = parseNum(elValor.value);
+    if (valor <= 0) { alert('Indica el valor de la renta por período'); return; }
+    const periodicidad = elPeriodo.value || 'mensual';
+    const fechaInicio = elInicio.value;
+    if (!fechaInicio) { alert('Indica la fecha de inicio'); return; }
+    if (!fechaValida(fechaInicio)) { alert('La fecha de inicio no es válida'); return; }
+
+    const elDiaSemana = document.getElementById('rn-dia-semana');
+    const elProximo = document.getElementById('rn-proximo');
+    const elActiva = document.getElementById('rn-activa');
+
+    const data = {
+      descripcion: (document.getElementById('rn-desc')?.value || '').trim() || 'Renta',
+      valor,
+      periodicidad,
+      diaSemana: periodicidad === 'semanal' ? parseInt(elDiaSemana?.value || '1', 10) : 1,
+      diasFijos: periodicidad === 'dias_fijos' ? leerDiasFijosRenta() : [],
+      fechaInicio,
+      fechaProximoPago: (elProximo?.value && fechaValida(elProximo.value)) ? elProximo.value : fechaInicio,
+      activa: elActiva ? elActiva.checked : true
+    };
+
+    if (periodicidad === 'dias_fijos' && !data.diasFijos.length) {
+      alert('Selecciona al menos un día del mes');
+      return;
+    }
+
+    const cliente = getCliente(clienteActualId);
+    if (!cliente) {
+      alert('No hay un cliente seleccionado. Vuelve a la lista, entra al cliente e intenta de nuevo.');
+      return;
+    }
+    if (!Array.isArray(cliente.rentas)) cliente.rentas = [];
+
+    if (rentaEditandoId) {
+      const r = getRenta(clienteActualId, rentaEditandoId);
+      if (!r) { alert('No se encontró la renta a editar'); return; }
+      Object.assign(r, data);
+      const pc = document.getElementById('rn-periodos-cobrados');
+      if (pc) r.periodosCobrados = Math.max(0, parseInt(pc.value, 10) || 0);
+      normalizarRenta(r);
+    } else {
+      const nueva = {
+        id: uid(),
+        ...data,
+        pagado: 0,
+        periodosCobrados: 0,
+        periodosDetalle: [],
+        movimientos: []
+      };
+      normalizarRenta(nueva);
+      cliente.rentas.push(nueva);
+    }
+    guardar();
+    cerrarModal();
+    renderCliente();
+  } catch (err) {
+    console.error('Error al guardar renta:', err);
+    alert('Error al guardar la renta: ' + (err && err.message ? err.message : String(err)));
+  }
+}
+
+function eliminarRenta(rentaId) {
+  if (!confirm('¿Eliminar esta renta y su historial de cobros?')) return;
+  const c = getCliente(clienteActualId);
+  c.rentas = (c.rentas || []).filter(r => r.id !== rentaId);
+  guardar();
+  renderCliente();
+}
+
+function abrirModalPagoRenta(rentaId) {
+  const r = getRenta(clienteActualId, rentaId);
+  if (!r) return;
+  sincronizarPeriodosRenta(r, true);
+  const deuda = calcularDeudaRenta(r);
+  // Sugerir el primer saldo pendiente (resto de abono parcial o período completo)
+  const primero = (deuda.detallePendiente || [])[0];
+  const sugeridoMonto = primero ? primero.falta : (r.valor || 0);
+
+  const listaPend = (deuda.detallePendiente || []).slice(0, 8).map(it =>
+    `• ${formatFecha(it.fecha)}: falta ${formatoCOP.format(it.falta)}` +
+    (it.estado === 'parcial' ? ` (ya abonó ${formatoCOP.format(it.pagado)} de ${formatoCOP.format(it.esperado)})` : '')
+  ).join('<br>');
+
+  mostrarModal(`
+    <h3>Cobrar renta</h3>
+    <p class="muted">
+      Valor por período: <strong>${formatoCOP.format(r.valor || 0)}</strong><br>
+      Deuda total pendiente: <strong>${formatoCOP.format(deuda.montoPendiente)}</strong>
+      (${deuda.periodosPendientes} fecha(s) con saldo)
+    </p>
+    ${listaPend ? `<div class="note" style="max-height:120px;overflow:auto;">${listaPend}</div>` : ''}
+    <div class="form-row"><label>Monto cobrado *</label>
+      <input id="rnp-monto" type="number" min="0" step="1000" value="${sugeridoMonto}">
+      <p class="muted">Se aplica primero a la fecha más antigua con saldo (completa abonos parciales y luego períodos nuevos).</p>
+    </div>
+    <div class="form-row"><label>Fecha del cobro *</label>
+      <input id="rnp-fecha" type="date" value="${hoy()}"></div>
+    <div class="form-row"><label>Nueva fecha de próximo cobro</label>
+      <input id="rnp-proximo" type="date" value="${r.fechaProximoPago || ''}"></div>
+    <div class="form-row"><label>Nota (opcional)</label>
+      <input id="rnp-nota" placeholder="Ej: Completa resto del 6 ene + abono"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-success" onclick="registrarPagoRenta(${rentaId})">Registrar y generar recibo</button>
+    </div>
+  `);
+}
+
+/** Aplica un monto a los períodos pendientes más antiguos (FIFO). */
+function aplicarMontoAPeriodosRenta(r, monto) {
+  sincronizarPeriodosRenta(r, true);
+  let resto = monto;
+  let periodosCerrados = 0;
+  const aplicados = [];
+  for (const d of (r.periodosDetalle || [])) {
+    if (resto <= 0) break;
+    const esperado = d.esperado != null ? d.esperado : (r.valor || 0);
+    const ya = d.pagado || 0;
+    const falta = Math.max(0, esperado - ya);
+    if (falta <= 0) continue;
+    const aplica = Math.min(resto, falta);
+    d.pagado = ya + aplica;
+    resto -= aplica;
+    if (d.pagado >= esperado) {
+      d.estado = 'pagado';
+      d.pagado = esperado;
+      periodosCerrados++;
+    } else {
+      d.estado = 'parcial';
+    }
+    aplicados.push({ fecha: d.fecha, monto: aplica, estado: d.estado, falta: Math.max(0, esperado - d.pagado) });
+  }
+  // Recalcular contadores
+  let cobrados = 0;
+  let totalPag = 0;
+  (r.periodosDetalle || []).forEach(d => {
+    totalPag += d.pagado || 0;
+    if (d.estado === 'pagado') cobrados++;
+  });
+  r.periodosCobrados = cobrados;
+  r.pagado = Math.max(r.pagado || 0, totalPag);
+  const prox = (r.periodosDetalle || []).find(d => d.estado !== 'pagado');
+  if (prox) r.fechaProximoPago = prox.fecha;
+  return { aplicados, periodosCerrados, sobrante: resto };
+}
+
+function registrarPagoRenta(rentaId) {
+  const r = getRenta(clienteActualId, rentaId);
+  const monto = parseNum(document.getElementById('rnp-monto').value);
+  const fechaPago = document.getElementById('rnp-fecha').value;
+  if (monto <= 0) { alert('Indica un monto válido'); return; }
+  if (!fechaPago) { alert('Indica la fecha del cobro'); return; }
+
+  const resultado = aplicarMontoAPeriodosRenta(r, monto);
+  r.pagado = (r.pagado || 0); // ya actualizado en aplicar
+  // Si el contador de pagado quedó por debajo (pagos previos sin detalle), sumar el monto
+  const sumaDetalle = (r.periodosDetalle || []).reduce((s, d) => s + (d.pagado || 0), 0);
+  r.pagado = Math.max(r.pagado || 0, sumaDetalle);
+
+  const proximo = document.getElementById('rnp-proximo').value;
+  if (proximo) r.fechaProximoPago = proximo;
+
+  const detalleNota = (resultado.aplicados || []).map(a =>
+    formatFecha(a.fecha) + ': ' + formatoCOP.format(a.monto) + (a.estado === 'parcial' ? ' (parcial)' : '')
+  ).join('; ');
+
+  const periodos = Math.max(resultado.periodosCerrados || 0, resultado.aplicados.length ? 1 : 0) || 1;
+  const notaUsuario = (document.getElementById('rnp-nota')?.value || '').trim();
+  const mov = {
+    id: uid(),
+    fechaPago,
+    monto,
+    periodos,
+    nota: [notaUsuario, detalleNota].filter(Boolean).join(' | '),
+    aplicados: resultado.aplicados,
+    fechaGeneracion: new Date().toISOString()
+  };
+  if (!r.movimientos) r.movimientos = [];
+  r.movimientos.push(mov);
+
+  guardar();
+  cerrarModal();
+  renderCliente();
+  generarReciboRentaPDF(clienteActualId, rentaId, mov);
+}
+
+function generarReciboRentaPDF(clienteId, rentaId, movimiento) {
+  const cliente = getCliente(clienteId);
+  const r = getRenta(clienteId, rentaId);
+  const pm = estado.prestamista;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const deuda = calcularDeudaRenta(r);
+  const fechaGen = new Date().toLocaleDateString('es-CO', {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+
+  doc.setDrawColor(30, 30, 30);
+  doc.setLineWidth(0.5);
+  doc.rect(12, 12, 186, 150);
+
+  doc.setFontSize(16);
+  doc.setFont(undefined, 'bold');
+  doc.text('RECIBO DE RENTA', 105, 24, { align: 'center' });
+  doc.setFontSize(10);
+  doc.setFont(undefined, 'normal');
+  doc.setTextColor(80);
+  doc.text('Sistema de Préstamos y Rentas', 105, 31, { align: 'center' });
+  doc.setTextColor(0);
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('PRESTAMISTA / ARRENDADOR', 20, 44);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(10);
+  let y = 50;
+  doc.text(pm.nombre || '(Sin nombre)', 20, y);
+  if (pm.documento) { y += 6; doc.text('Doc: ' + pm.documento, 20, y); }
+  if (pm.telefono) { y += 6; doc.text('Tel: ' + pm.telefono, 20, y); }
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('CLIENTE / ARRENDATARIO', 110, 44);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(10);
+  y = 50;
+  doc.text(cliente.nombre || '', 110, y);
+  if (cliente.documento) { y += 6; doc.text('Doc: ' + cliente.documento, 110, y); }
+  if (cliente.telefono) { y += 6; doc.text('Tel: ' + cliente.telefono, 110, y); }
+
+  doc.setDrawColor(180);
+  doc.line(20, 78, 190, 78);
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('DETALLE DEL COBRO', 20, 88);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(10);
+
+  const lineas = [
+    ['Concepto:', r.descripcion || 'Renta'],
+    ['Periodicidad:', etiquetaPeriodicidadRenta(r)],
+    ['Fecha del cobro:', formatFecha(movimiento.fechaPago)],
+    ['Fecha de generación:', fechaGen],
+    ['Períodos cubiertos:', String(movimiento.periodos || 1)],
+    ['Monto recibido:', formatoCOP.format(movimiento.monto)],
+    ['Total cobrado a la fecha:', formatoCOP.format(r.pagado)],
+    ['Períodos aún pendientes:', String(deuda.periodosPendientes)],
+    ['Deuda restante estimada:', formatoCOP.format(deuda.montoPendiente)],
+    ['Próximo cobro:', formatFecha(r.fechaProximoPago)]
+  ];
+  y = 96;
+  lineas.forEach(([lab, val]) => {
+    doc.setFont(undefined, 'normal');
+    doc.text(lab, 20, y);
+    doc.setFont(undefined, 'bold');
+    doc.text(String(val), 105, y);
+    y += 7;
+  });
+  if (movimiento.nota) {
+    doc.setFont(undefined, 'normal');
+    doc.text('Nota: ' + movimiento.nota, 20, y + 2);
+  }
+
+  doc.setFontSize(8);
+  doc.setTextColor(120);
+  doc.text('Documento generado electrónicamente. Conserve este recibo como constancia de pago de renta.', 105, 155, { align: 'center' });
+  doc.save(`recibo_renta_${(cliente.nombre || 'cliente').replace(/\s+/g, '_')}_${movimiento.fechaPago}.pdf`);
+}
+
+function descargarReciboRenta(rentaId, movId) {
+  const r = getRenta(clienteActualId, rentaId);
+  const mov = (r.movimientos || []).find(m => m.id === movId);
+  if (!mov) return;
+  generarReciboRentaPDF(clienteActualId, rentaId, mov);
+}
+
+function descargarEstadoRenta(rentaId) {
+  const cliente = getCliente(clienteActualId);
+  const r = getRenta(clienteActualId, rentaId);
+  if (!cliente || !r) return;
+  const pm = estado.prestamista;
+  const deuda = calcularDeudaRenta(r);
+  const proximas = proximasFechasRenta(r, 8);
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const fechaGen = new Date().toLocaleDateString('es-CO', {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+
+  doc.setDrawColor(30, 30, 30);
+  doc.setLineWidth(0.5);
+  doc.rect(12, 12, 186, 260);
+
+  doc.setFontSize(15);
+  doc.setFont(undefined, 'bold');
+  doc.text('ESTADO DE CUENTA — RENTA', 105, 24, { align: 'center' });
+  doc.setFontSize(9);
+  doc.setFont(undefined, 'normal');
+  doc.setTextColor(80);
+  doc.text('Generado: ' + fechaGen, 105, 31, { align: 'center' });
+  doc.setTextColor(0);
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(10);
+  doc.text('PRESTAMISTA / ARRENDADOR', 20, 42);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(9);
+  let y = 48;
+  doc.text(pm.nombre || '(Sin nombre)', 20, y);
+  if (pm.documento) { y += 5; doc.text('Doc: ' + pm.documento, 20, y); }
+  if (pm.telefono) { y += 5; doc.text('Tel: ' + pm.telefono, 20, y); }
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(10);
+  doc.text('CLIENTE', 110, 42);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(9);
+  y = 48;
+  doc.text(cliente.nombre || '', 110, y);
+  if (cliente.documento) { y += 5; doc.text('Doc: ' + cliente.documento, 110, y); }
+  if (cliente.telefono) { y += 5; doc.text('Tel: ' + cliente.telefono, 110, y); }
+
+  doc.setDrawColor(180);
+  doc.line(20, 68, 190, 68);
+
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('DETALLE DE LA RENTA', 20, 78);
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(9);
+  y = 86;
+  const dets = [
+    ['Concepto:', r.descripcion || 'Renta'],
+    ['Periodicidad:', etiquetaPeriodicidadRenta(r)],
+    ['Valor por período:', formatoCOP.format(r.valor || 0)],
+    ['Fecha de inicio:', formatFecha(r.fechaInicio)],
+    ['Próximo cobro:', formatFecha(r.fechaProximoPago)],
+    ['Estado:', r.activa !== false ? 'Activa' : 'Pausada'],
+  ];
+  dets.forEach(([lab, val]) => {
+    doc.setFont(undefined, 'normal');
+    doc.text(lab, 20, y);
+    doc.setFont(undefined, 'bold');
+    doc.text(String(val), 85, y);
+    y += 6;
+  });
+
+  y += 4;
+  doc.line(20, y, 190, y);
+  y += 8;
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.text('RESUMEN DE DEUDA', 20, y);
+  y += 8;
+  doc.setFontSize(10);
+  [
+    ['Períodos vencidos (desde inicio):', String(deuda.periodosVencidos)],
+    ['Períodos ya cobrados:', String(deuda.periodosCobrados)],
+    ['Períodos pendientes:', String(deuda.periodosPendientes)],
+    ['Total cobrado históricamente:', formatoCOP.format(r.pagado || 0)],
+    ['DEUDA PENDIENTE ESTIMADA:', formatoCOP.format(deuda.montoPendiente)],
+  ].forEach(([lab, val], i, arr) => {
+    const last = i === arr.length - 1;
+    doc.setFont(undefined, last ? 'bold' : 'normal');
+    doc.setFontSize(last ? 11 : 10);
+    doc.text(lab, 20, y);
+    doc.text(val, 190, y, { align: 'right' });
+    y += last ? 8 : 6;
+  });
+
+  // Detalle de saldos por fecha (incluye restos de abonos parciales)
+  const pendientes = deuda.detallePendiente || [];
+  if (pendientes.length) {
+    y += 4;
+    doc.line(20, y, 190, y);
+    y += 8;
+    doc.setFont(undefined, 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(0);
+    doc.text('SALDOS POR FECHA (lo que aún se cobra)', 20, y);
+    y += 6;
+    doc.setFontSize(8);
+    doc.text('Fecha', 22, y);
+    doc.text('Esperado', 55, y);
+    doc.text('Abonado', 95, y);
+    doc.text('Falta', 130, y);
+    doc.text('Estado', 160, y);
+    y += 5;
+    doc.setFont(undefined, 'normal');
+    pendientes.forEach(it => {
+      if (y > 250) {
+        doc.addPage();
+        doc.setDrawColor(30, 30, 30);
+        doc.setLineWidth(0.5);
+        doc.rect(12, 12, 186, 260);
+        y = 24;
+      }
+      doc.text(formatFecha(it.fecha), 22, y);
+      doc.text(formatoCOP.format(it.esperado || 0), 55, y);
+      doc.text(formatoCOP.format(it.pagado || 0), 95, y);
+      doc.text(formatoCOP.format(it.falta || 0), 130, y);
+      doc.text(it.estado === 'parcial' ? 'Abono parcial' : 'Pendiente', 160, y);
+      y += 5;
+    });
+    doc.setFont(undefined, 'bold');
+    doc.setFontSize(9);
+    y += 2;
+    doc.text('Total falta por cobrar: ' + formatoCOP.format(deuda.montoPendiente), 22, y);
+    y += 4;
+  }
+
+  y += 4;
+  doc.line(20, y, 190, y);
+  y += 8;
+  doc.setFont(undefined, 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(0);
+  doc.text('PRÓXIMAS FECHAS DE COBRO', 20, y);
+  y += 7;
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(9);
+  proximas.forEach((f, i) => {
+    if (y > 255) return;
+    doc.text(`${i + 1}. ${formatFecha(f)}  —  ${formatoCOP.format(r.valor || 0)}`, 22, y);
+    y += 5;
+  });
+
+  const movs = (r.movimientos || []).slice().reverse().slice(0, 6);
+  if (movs.length) {
+    y += 6;
+    if (y > 240) {
+      doc.addPage();
+      y = 24;
+    }
+    doc.line(20, y, 190, y);
+    y += 8;
+    doc.setFont(undefined, 'bold');
+    doc.setFontSize(11);
+    doc.text('ÚLTIMOS COBROS', 20, y);
+    y += 6;
+    doc.setFontSize(8);
+    movs.forEach(m => {
+      if (y > 255) return;
+      doc.setFont(undefined, 'normal');
+      doc.text(`${formatFecha(m.fechaPago)}  ${formatoCOP.format(m.monto)}  (${m.periodos || 1} per.)  ${(m.nota || '').slice(0, 30)}`, 22, y);
+      y += 5;
+    });
+  }
+
+  doc.setFontSize(8);
+  doc.setTextColor(120);
+  doc.text('Los abonos parciales dejan saldo en su fecha; ese resto sigue cobrándose hasta completar el período.', 105, 265, { align: 'center' });
+  doc.save(`estado_renta_${(cliente.nombre || 'cliente').replace(/\s+/g, '_')}.pdf`);
+}
+
+/* =========================================================
+   MARCAR PERÍODOS (RENTA) Y CUOTAS (PRÉSTAMO)
+   ========================================================= */
+
+function abrirModalMarcarPeriodosRenta(rentaId) {
+  const r = getRenta(clienteActualId, rentaId);
+  if (!r) return;
+  const detalle = sincronizarPeriodosRenta(r, true);
+  guardar();
+
+  if (!detalle.length) {
+    alert('Aún no hay períodos vencidos desde la fecha de inicio.');
+    return;
+  }
+
+  const filas = detalle.map((d, i) => {
+    const est = d.estado || 'pendiente';
+    return `
+      <tr data-idx="${i}">
+        <td>${formatFecha(d.fecha)}</td>
+        <td class="text-right">${formatoCOP.format(d.esperado || r.valor || 0)}</td>
+        <td>
+          <select class="rn-est" data-i="${i}" onchange="onCambioEstadoPeriodoRenta(${i})">
+            <option value="pendiente" ${est==='pendiente'?'selected':''}>Pendiente</option>
+            <option value="pagado" ${est==='pagado'?'selected':''}>Pagado completo</option>
+            <option value="parcial" ${est==='parcial'?'selected':''}>Abono parcial</option>
+          </select>
+        </td>
+        <td>
+          <input type="number" class="rn-pag" data-i="${i}" min="0" step="1000"
+            value="${d.pagado || 0}" style="width:110px"
+            ${est==='pendiente'?'disabled':''}
+            onchange="onCambioMontoPeriodoRenta(${i})">
+        </td>
+      </tr>`;
+  }).join('');
+
+  mostrarModal(`
+    <h3>Períodos de renta — ${esc(r.descripcion || '')}</h3>
+    <p class="muted" style="margin-bottom:10px;">
+      Calendario: <strong>${etiquetaPeriodicidadRenta(r)}</strong> ·
+      Valor: <strong>${formatoCOP.format(r.valor || 0)}</strong><br>
+      Marca cada fecha como pagada, con abono parcial, o pendiente. Así se calcula lo que se debe hasta hoy.
+    </p>
+    <div class="btn-group" style="margin-bottom:10px;">
+      <button type="button" class="btn btn-success btn-sm" onclick="marcarTodosPeriodosRenta('pagado')">✓ Todos pagados (al día)</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="marcarTodosPeriodosRenta('pendiente')">Limpiar (todos pendientes)</button>
+    </div>
+    <div style="max-height:45vh;overflow:auto;">
+      <table style="font-size:0.85rem;">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th class="text-right">Esperado</th>
+            <th>Estado</th>
+            <th>Monto pagado</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-periodos-renta">${filas}</tbody>
+      </table>
+    </div>
+    <div class="note" style="margin-top:10px;">
+      Al guardar se actualiza la deuda y se crean movimientos en el historial para los períodos
+      que marques como pagados o con abono (si aún no tenían movimiento).
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="aplicarPeriodosRenta(${rentaId})">Guardar períodos</button>
+    </div>
+  `);
+  // estado temporal en memoria
+  window._tmpPeriodosRenta = detalle.map(d => ({ ...d }));
+}
+
+function onCambioEstadoPeriodoRenta(i) {
+  const sel = document.querySelector(`.rn-est[data-i="${i}"]`);
+  const inp = document.querySelector(`.rn-pag[data-i="${i}"]`);
+  if (!sel || !window._tmpPeriodosRenta) return;
+  const est = sel.value;
+  window._tmpPeriodosRenta[i].estado = est;
+  if (est === 'pendiente') {
+    window._tmpPeriodosRenta[i].pagado = 0;
+    if (inp) { inp.value = 0; inp.disabled = true; }
+  } else if (est === 'pagado') {
+    const esp = window._tmpPeriodosRenta[i].esperado || 0;
+    window._tmpPeriodosRenta[i].pagado = esp;
+    if (inp) { inp.value = esp; inp.disabled = false; }
+  } else {
+    if (inp) inp.disabled = false;
+  }
+}
+
+function onCambioMontoPeriodoRenta(i) {
+  const inp = document.querySelector(`.rn-pag[data-i="${i}"]`);
+  if (!inp || !window._tmpPeriodosRenta) return;
+  const mon = parseNum(inp.value);
+  window._tmpPeriodosRenta[i].pagado = mon;
+  const esp = window._tmpPeriodosRenta[i].esperado || 0;
+  if (mon <= 0) {
+    window._tmpPeriodosRenta[i].estado = 'pendiente';
+    document.querySelector(`.rn-est[data-i="${i}"]`).value = 'pendiente';
+    inp.disabled = true;
+  } else if (mon >= esp) {
+    window._tmpPeriodosRenta[i].estado = 'pagado';
+    window._tmpPeriodosRenta[i].pagado = esp;
+    inp.value = esp;
+    document.querySelector(`.rn-est[data-i="${i}"]`).value = 'pagado';
+  } else {
+    window._tmpPeriodosRenta[i].estado = 'parcial';
+    document.querySelector(`.rn-est[data-i="${i}"]`).value = 'parcial';
+  }
+}
+
+function marcarTodosPeriodosRenta(estado) {
+  if (!window._tmpPeriodosRenta) return;
+  window._tmpPeriodosRenta.forEach((d, i) => {
+    d.estado = estado;
+    d.pagado = estado === 'pagado' ? (d.esperado || 0) : 0;
+    const sel = document.querySelector(`.rn-est[data-i="${i}"]`);
+    const inp = document.querySelector(`.rn-pag[data-i="${i}"]`);
+    if (sel) sel.value = estado;
+    if (inp) {
+      inp.value = d.pagado;
+      inp.disabled = estado === 'pendiente';
+    }
+  });
+}
+
+function aplicarPeriodosRenta(rentaId) {
+  const r = getRenta(clienteActualId, rentaId);
+  if (!r || !window._tmpPeriodosRenta) return;
+
+  const prevMap = {};
+  (r.periodosDetalle || []).forEach(p => { prevMap[p.fecha] = p; });
+
+  r.periodosDetalle = window._tmpPeriodosRenta.map(d => ({ ...d }));
+
+  // Recalcular totales y crear movimientos nuevos
+  let totalPagado = 0;
+  let periodosCobrados = 0;
+  if (!r.movimientos) r.movimientos = [];
+
+  r.periodosDetalle.forEach(d => {
+    totalPagado += (d.pagado || 0);
+    if (d.estado === 'pagado') periodosCobrados += 1;
+    else if (d.estado === 'parcial' && (d.pagado || 0) > 0) {
+      // parcial cuenta fracción; para el contador simple sumamos 0 y dejamos el monto
+    }
+
+    const prev = prevMap[d.fecha];
+    const prevPag = prev ? (prev.pagado || 0) : 0;
+    const nuevoPag = d.pagado || 0;
+    const delta = nuevoPag - prevPag;
+    if (delta > 0) {
+      // crear movimiento por el incremento
+      r.movimientos.push({
+        id: uid(),
+        fechaPago: d.fecha,
+        monto: delta,
+        periodos: d.estado === 'pagado' && prevPag === 0 ? 1 : 0,
+        nota: d.estado === 'parcial' ? 'Abono parcial (marcado en períodos)' : 'Pago de período (marcado)',
+        fechaGeneracion: new Date().toISOString(),
+        desdeMarcacion: true
+      });
+    }
+  });
+
+  // Si el usuario marcó "al día" muchos períodos de una vez, totalPagado refleja la suma de periodosDetalle
+  // Preferimos totalPagado desde detalle como fuente de verdad del calendario
+  r.pagado = totalPagado;
+  r.periodosCobrados = periodosCobrados;
+
+  // Actualizar próximo pago = primera fecha pendiente o parcial
+  const prox = r.periodosDetalle.find(d => d.estado !== 'pagado');
+  if (prox) r.fechaProximoPago = prox.fecha;
+  else {
+    // generar siguiente fecha después de la última
+    const proxList = proximasFechasRenta(r, 1);
+    if (proxList[0]) r.fechaProximoPago = proxList[0];
+  }
+
+  guardar();
+  cerrarModal();
+  window._tmpPeriodosRenta = null;
+  renderCliente();
+  alert('Períodos de renta actualizados. La deuda y el historial ya reflejan los cambios.');
+}
+
+/* ----- Cuotas de préstamo ----- */
+
+function generarCuotasPrestamoHastaHoy(p) {
+  const n = Math.max(1, p.numCuotas || 1);
+  const fechas = generarFechasPago(p, n);
+  const hoyD = hoy();
+  const valor = p.valorCuota || Math.ceil((p.montoTotal || 0) / n);
+  // Si no hay fechas o son futuras, aún así listar las que ya vencieron
+  const filas = [];
+  for (let i = 0; i < fechas.length; i++) {
+    if (fechas[i] <= hoyD) {
+      filas.push({
+        n: i + 1,
+        fecha: fechas[i],
+        esperado: valor,
+        pagado: 0,
+        estado: 'pendiente'
+      });
+    }
+  }
+  // Si no hay fechas vencidas pero el préstamo tiene inicio pasado y cuotas, forzar por conteo
+  if (!filas.length && p.fechaInicio && p.fechaInicio <= hoyD) {
+    // estimar cuántas cuotas deberían haber pasado
+    const amort = calcularAmortizacion(p);
+    amort.forEach((f, i) => {
+      if (f.fecha && f.fecha <= hoyD) {
+        filas.push({
+          n: i + 1,
+          fecha: f.fecha,
+          esperado: f.cuota || valor,
+          pagado: 0,
+          estado: 'pendiente'
+        });
+      }
+    });
+  }
+  return filas;
+}
+
+function sincronizarCuotasPrestamo(p, mutar = true) {
+  const base = generarCuotasPrestamoHastaHoy(p);
+  const prev = Array.isArray(p.cuotasDetalle) ? p.cuotasDetalle : [];
+  const map = {};
+  prev.forEach(c => {
+    const key = c.fecha || ('n' + c.n);
+    map[key] = c;
+  });
+  const detalle = base.map(b => {
+    const key = b.fecha || ('n' + b.n);
+    if (map[key]) {
+      return {
+        ...b,
+        ...map[key],
+        esperado: map[key].esperado ?? b.esperado,
+        n: b.n
+      };
+    }
+    return b;
+  });
+  if (mutar) p.cuotasDetalle = detalle;
+  return detalle;
+}
+
+function calcularDeudaCuotasPrestamo(p) {
+  const detalle = sincronizarCuotasPrestamo(p, false);
+  let montoPendiente = 0, pendientes = 0, pagadas = 0;
+  const detallePendiente = [];
+  const detalleCompleto = [];
+  detalle.forEach(d => {
+    const esperado = d.esperado || 0;
+    const pagado = d.pagado || 0;
+    const falta = Math.max(0, esperado - pagado);
+    const item = {
+      n: d.n,
+      fecha: d.fecha,
+      esperado,
+      pagado,
+      falta,
+      estado: falta <= 0 ? 'pagado' : (pagado > 0 ? 'parcial' : 'pendiente')
+    };
+    detalleCompleto.push(item);
+    if (falta > 0) {
+      pendientes++;
+      montoPendiente += falta;
+      detallePendiente.push(item);
+    } else {
+      pagadas++;
+    }
+  });
+  const restanteGlobal = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+  return { detalle, detallePendiente, detalleCompleto, pendientes, pagadas, montoPendiente, restanteGlobal };
+}
+
+function abrirModalMarcarCuotasPrestamo(prestamoId) {
+  const p = getPrestamo(clienteActualId, prestamoId);
+  if (!p) return;
+  const detalle = sincronizarCuotasPrestamo(p, true);
+  guardar();
+
+  if (!detalle.length) {
+    alert('No hay cuotas con fecha vencida todavía. Revisa la fecha de inicio, la periodicidad y el número de cuotas.');
+    return;
+  }
+
+  const filas = detalle.map((d, i) => {
+    const est = d.estado || 'pendiente';
+    return `
+      <tr>
+        <td>${d.n}</td>
+        <td>${formatFecha(d.fecha)}</td>
+        <td class="text-right">${formatoCOP.format(d.esperado || 0)}</td>
+        <td>
+          <select class="pr-est" data-i="${i}" onchange="onCambioEstadoCuotaPrestamo(${i})">
+            <option value="pendiente" ${est==='pendiente'?'selected':''}>Pendiente</option>
+            <option value="pagado" ${est==='pagado'?'selected':''}>Pagado completo</option>
+            <option value="parcial" ${est==='parcial'?'selected':''}>Abono parcial</option>
+          </select>
+        </td>
+        <td>
+          <input type="number" class="pr-pag" data-i="${i}" min="0" step="1000"
+            value="${d.pagado || 0}" style="width:110px"
+            ${est==='pendiente'?'disabled':''}
+            onchange="onCambioMontoCuotaPrestamo(${i})">
+        </td>
+      </tr>`;
+  }).join('');
+
+  const restante = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+
+  mostrarModal(`
+    <h3>Cuotas del préstamo — ${esc(p.descripcion || '')}</h3>
+    <p class="muted" style="margin-bottom:10px;">
+      Periodicidad: <strong>${etiquetaPeriodicidad(p)}</strong> ·
+      Cuota aprox.: <strong>${formatoCOP.format(p.valorCuota || 0)}</strong> ·
+      Saldo global: <strong>${formatoCOP.format(restante)}</strong><br>
+      Si el cliente ha estado al día, usa <em>“Todas pagadas”</em> para generar el historial y los movimientos.
+    </p>
+    <div class="btn-group" style="margin-bottom:10px;">
+      <button type="button" class="btn btn-success btn-sm" onclick="marcarTodasCuotasPrestamo('pagado')">✓ Todas pagadas (al día)</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="marcarTodasCuotasPrestamo('pendiente')">Limpiar (todas pendientes)</button>
+    </div>
+    <div style="max-height:45vh;overflow:auto;">
+      <table style="font-size:0.85rem;">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Fecha</th>
+            <th class="text-right">Esperado</th>
+            <th>Estado</th>
+            <th>Monto pagado</th>
+          </tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>
+    </div>
+    <div class="note" style="margin-top:10px;">
+      Al guardar se crean movimientos por cada cuota marcada (o por el abono parcial) y se actualiza el total pagado del préstamo.
+      Luego puedes reimprimir recibos desde el historial.
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="aplicarCuotasPrestamo(${prestamoId})">Guardar cuotas</button>
+    </div>
+  `);
+  window._tmpCuotasPrestamo = detalle.map(d => ({ ...d }));
+}
+
+function onCambioEstadoCuotaPrestamo(i) {
+  const sel = document.querySelector(`.pr-est[data-i="${i}"]`);
+  const inp = document.querySelector(`.pr-pag[data-i="${i}"]`);
+  if (!sel || !window._tmpCuotasPrestamo) return;
+  const est = sel.value;
+  window._tmpCuotasPrestamo[i].estado = est;
+  if (est === 'pendiente') {
+    window._tmpCuotasPrestamo[i].pagado = 0;
+    if (inp) { inp.value = 0; inp.disabled = true; }
+  } else if (est === 'pagado') {
+    const esp = window._tmpCuotasPrestamo[i].esperado || 0;
+    window._tmpCuotasPrestamo[i].pagado = esp;
+    if (inp) { inp.value = esp; inp.disabled = false; }
+  } else {
+    if (inp) inp.disabled = false;
+  }
+}
+
+function onCambioMontoCuotaPrestamo(i) {
+  const inp = document.querySelector(`.pr-pag[data-i="${i}"]`);
+  if (!inp || !window._tmpCuotasPrestamo) return;
+  const mon = parseNum(inp.value);
+  window._tmpCuotasPrestamo[i].pagado = mon;
+  const esp = window._tmpCuotasPrestamo[i].esperado || 0;
+  if (mon <= 0) {
+    window._tmpCuotasPrestamo[i].estado = 'pendiente';
+    document.querySelector(`.pr-est[data-i="${i}"]`).value = 'pendiente';
+    inp.disabled = true;
+  } else if (mon >= esp) {
+    window._tmpCuotasPrestamo[i].estado = 'pagado';
+    window._tmpCuotasPrestamo[i].pagado = esp;
+    inp.value = esp;
+    document.querySelector(`.pr-est[data-i="${i}"]`).value = 'pagado';
+  } else {
+    window._tmpCuotasPrestamo[i].estado = 'parcial';
+    document.querySelector(`.pr-est[data-i="${i}"]`).value = 'parcial';
+  }
+}
+
+function marcarTodasCuotasPrestamo(estado) {
+  if (!window._tmpCuotasPrestamo) return;
+  window._tmpCuotasPrestamo.forEach((d, i) => {
+    d.estado = estado;
+    d.pagado = estado === 'pagado' ? (d.esperado || 0) : 0;
+    const sel = document.querySelector(`.pr-est[data-i="${i}"]`);
+    const inp = document.querySelector(`.pr-pag[data-i="${i}"]`);
+    if (sel) sel.value = estado;
+    if (inp) {
+      inp.value = d.pagado;
+      inp.disabled = estado === 'pendiente';
+    }
+  });
+}
+
+function aplicarCuotasPrestamo(prestamoId) {
+  const p = getPrestamo(clienteActualId, prestamoId);
+  if (!p || !window._tmpCuotasPrestamo) return;
+
+  const prevMap = {};
+  (p.cuotasDetalle || []).forEach(c => {
+    prevMap[c.fecha || ('n' + c.n)] = c;
+  });
+
+  p.cuotasDetalle = window._tmpCuotasPrestamo.map(d => ({ ...d }));
+  if (!p.movimientos) p.movimientos = [];
+
+  let totalDesdeCuotas = 0;
+  p.cuotasDetalle.forEach(d => {
+    totalDesdeCuotas += (d.pagado || 0);
+    const key = d.fecha || ('n' + d.n);
+    const prev = prevMap[key];
+    const prevPag = prev ? (prev.pagado || 0) : 0;
+    const delta = (d.pagado || 0) - prevPag;
+    if (delta > 0) {
+      p.movimientos.push({
+        id: uid(),
+        fechaPago: d.fecha || hoy(),
+        monto: delta,
+        moraIncluida: 0,
+        tipo: d.estado === 'parcial' ? 'pago' : 'pago',
+        nota: d.estado === 'parcial'
+          ? `Abono parcial cuota #${d.n}`
+          : `Pago cuota #${d.n} (marcado al día)`,
+        fechaGeneracion: new Date().toISOString(),
+        desdeMarcacion: true,
+        pagadoDespues: 0,
+        restanteDespues: 0
+      });
+    }
+  });
+
+  // El pagado del préstamo = máximo entre lo ya registrado por movimientos sueltos y la suma de cuotas marcadas
+  // Usamos la suma de cuotas como fuente de verdad del calendario de cuotas vencidas,
+  // pero no bajamos el pagado si ya era mayor (pagos extras).
+  p.pagado = Math.max(p.pagado || 0, totalDesdeCuotas);
+  // Si totalDesdeCuotas refleja todo lo marcado y es coherente, alinear:
+  // Mejor: pagado = suma de todos los movimientos para consistencia
+  const sumaMovs = (p.movimientos || []).reduce((s, m) => s + (m.monto || 0) - (m.moraIncluida || 0), 0);
+  p.pagado = Math.max(totalDesdeCuotas, sumaMovs);
+
+  // No superar el monto total
+  if (p.pagado > (p.montoTotal || 0)) p.pagado = p.montoTotal || 0;
+
+  // Actualizar restante en movimientos recién creados
+  p.movimientos.forEach(m => {
+    if (m.desdeMarcacion && !m.restanteDespues) {
+      m.pagadoDespues = p.pagado;
+      m.restanteDespues = Math.max(0, (p.montoTotal || 0) - p.pagado);
+    }
+  });
+
+  // Próximo pago = primera cuota no pagada completa
+  const prox = p.cuotasDetalle.find(d => d.estado !== 'pagado');
+  if (prox && prox.fecha) p.fechaProximoPago = prox.fecha;
+
+  guardar();
+  cerrarModal();
+  window._tmpCuotasPrestamo = null;
+  renderCliente();
+  alert('Cuotas actualizadas. Revisa el historial de movimientos; puedes reimprimir cada recibo con 🧾.');
+}
+
+/* =========================================================
+   MEJORAS: Recordatorios, morosos, simulador, WhatsApp,
+   historial, reporte mensual, PWA
+   ========================================================= */
+
+function addDaysISO(fechaISO, days) {
+  const d = new Date((fechaISO || hoy()) + 'T12:00:00');
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function renderPanelRecordatorios() {
+  const cont = document.getElementById('panel-recordatorios');
+  if (!cont) return;
+  const hoyStr = hoy();
+  const limite = addDaysISO(hoyStr, 7);
+  const items = [];
+
+  estado.clientes.forEach(c => {
+    (c.prestamos || []).forEach(p => {
+      const rest = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+      if (rest <= 0) return;
+      const f = p.fechaProximoPago;
+      if (f && f >= hoyStr && f <= limite) {
+        items.push({
+          tipo: 'préstamo',
+          clienteId: c.id,
+          nombre: c.nombre,
+          desc: p.descripcion || 'Préstamo',
+          fecha: f,
+          monto: p.valorCuota || rest
+        });
+      }
+    });
+    (c.rentas || []).forEach(r => {
+      if (r.activa === false) return;
+      const f = r.fechaProximoPago || r.fechaInicio;
+      if (f && f >= hoyStr && f <= limite) {
+        items.push({
+          tipo: 'renta',
+          clienteId: c.id,
+          nombre: c.nombre,
+          desc: r.descripcion || 'Renta',
+          fecha: f,
+          monto: r.valor || 0
+        });
+      }
+    });
+  });
+
+  items.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+  if (!items.length) {
+    cont.innerHTML = '<p class="muted" style="margin:0;">No hay vencimientos en los próximos 7 días.</p>';
+    return;
+  }
+  cont.innerHTML = `
+    <ul style="list-style:none;margin:0;padding:0;font-size:0.9rem;">
+      ${items.slice(0, 12).map(it => `
+        <li style="padding:6px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span>
+            <strong>${esc(it.nombre)}</strong> · ${esc(it.desc)}
+            <span class="chip">${it.tipo}</span>
+          </span>
+          <span>
+            ${formatFecha(it.fecha)} · <strong>${formatoCOP.format(it.monto)}</strong>
+            <button class="btn btn-outline btn-sm" onclick="irACliente(${it.clienteId})">Ver</button>
+          </span>
+        </li>
+      `).join('')}
+    </ul>
+  `;
+}
+
+function renderPanelMorosos() {
+  const cont = document.getElementById('panel-morosos');
+  if (!cont) return;
+  const hoyStr = hoy();
+  const items = [];
+
+  estado.clientes.forEach(c => {
+    (c.prestamos || []).forEach(p => {
+      const rest = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+      const mora = calcularMoraPendiente(p);
+      const vencido = p.fechaProximoPago && p.fechaProximoPago < hoyStr && rest > 0;
+      if (vencido || mora > 0) {
+        items.push({
+          tipo: 'préstamo',
+          clienteId: c.id,
+          nombre: c.nombre,
+          desc: p.descripcion || 'Préstamo',
+          fecha: p.fechaProximoPago || '—',
+          debe: rest + mora,
+          mora
+        });
+      }
+    });
+    (c.rentas || []).forEach(r => {
+      const d = calcularDeudaRenta(r);
+      if (d.montoPendiente > 0) {
+        items.push({
+          tipo: 'renta',
+          clienteId: c.id,
+          nombre: c.nombre,
+          desc: r.descripcion || 'Renta',
+          fecha: r.fechaProximoPago || r.fechaInicio || '—',
+          debe: d.montoPendiente,
+          mora: 0
+        });
+      }
+    });
+  });
+
+  items.sort((a, b) => b.debe - a.debe);
+  if (!items.length) {
+    cont.innerHTML = '<p class="muted" style="margin:0;">Nadie está atrasado. ¡Bien!</p>';
+    return;
+  }
+  cont.innerHTML = `
+    <ul style="list-style:none;margin:0;padding:0;font-size:0.9rem;">
+      ${items.slice(0, 12).map(it => `
+        <li style="padding:6px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span>
+            <strong>${esc(it.nombre)}</strong> · ${esc(it.desc)}
+            <span class="chip chip-mora">${it.tipo}</span>
+            ${it.mora > 0 ? `<span class="chip chip-mora">mora ${formatoCOP.format(it.mora)}</span>` : ''}
+          </span>
+          <span>
+            desde ${formatFecha(it.fecha)} · <strong style="color:var(--danger)">${formatoCOP.format(it.debe)}</strong>
+            <button class="btn btn-outline btn-sm" onclick="irACliente(${it.clienteId})">Ver</button>
+          </span>
+        </li>
+      `).join('')}
+    </ul>
+  `;
+}
+
+/* ---------- Simulador de préstamo ---------- */
+function abrirSimulador() {
+  mostrarModal(`
+    <h3>🧮 Simulador de préstamo</h3>
+    <p class="muted">Calcula cuota e intereses antes de registrar el préstamo. No guarda nada.</p>
+    <div class="grid-2">
+      <div class="form-row"><label>Capital</label>
+        <input id="sim-capital" type="number" min="0" step="1000" value="1000000" oninput="actualizarSimulador()"></div>
+      <div class="form-row"><label>Número de cuotas</label>
+        <input id="sim-cuotas" type="number" min="1" value="12" oninput="actualizarSimulador()"></div>
+    </div>
+    <div class="grid-2">
+      <div class="form-row"><label>Tipo de interés</label>
+        <select id="sim-tipo" onchange="actualizarSimulador()">
+          <option value="ea_diario">EA día a día</option>
+          <option value="fijo_distribuido">Interés fijo distribuido</option>
+          <option value="sin_interes">Sin interés</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Tasa EA % / intereses fijos $</label>
+        <input id="sim-tasa" type="number" min="0" step="0.01" value="24" oninput="actualizarSimulador()"></div>
+    </div>
+    <div class="grid-2">
+      <div class="form-row"><label>Periodicidad</label>
+        <select id="sim-periodo" onchange="actualizarSimulador()">
+          <option value="mensual">Mensual</option>
+          <option value="quincenal">Quincenal</option>
+          <option value="semanal">Semanal</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Fecha de inicio (solo para cálculo de días)</label>
+        <input id="sim-inicio" type="date" value="${hoy()}" oninput="actualizarSimulador()"></div>
+    </div>
+    <div id="sim-resultado" class="note" style="margin-top:12px;"></div>
+    <div id="sim-tabla" style="margin-top:10px;max-height:220px;overflow:auto;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cerrar</button>
+      <button class="btn btn-primary" onclick="descargarSimulacionAmortizacion()">📄 Descargar amortización</button>
+    </div>
+  `);
+  actualizarSimulador();
+}
+
+function construirSimulacionActual() {
+  const capital = parseNum(document.getElementById('sim-capital')?.value);
+  const n = Math.max(1, parseInt(document.getElementById('sim-cuotas')?.value, 10) || 1);
+  const tipo = document.getElementById('sim-tipo')?.value || 'ea_diario';
+  const tasaOInt = parseNum(document.getElementById('sim-tasa')?.value);
+  const periodo = document.getElementById('sim-periodo')?.value || 'mensual';
+  const inicio = document.getElementById('sim-inicio')?.value || hoy();
+
+  const fake = {
+    capital,
+    intereses: tipo === 'fijo_distribuido' ? tasaOInt : 0,
+    montoTotal: capital + (tipo === 'fijo_distribuido' ? tasaOInt : 0),
+    tipoInteres: tipo,
+    tasaEA: tipo === 'ea_diario' ? tasaOInt : 0,
+    mostrarTasa: true,
+    numCuotas: n,
+    valorCuota: 0,
+    fechaInicio: inicio,
+    periodicidad: periodo,
+    diaSemana: 1,
+    diasFijos: []
+  };
+  if (tipo === 'sin_interes') {
+    fake.intereses = 0;
+    fake.montoTotal = capital;
+  }
+  const filas = calcularAmortizacion(fake);
+  return { fake, filas, tipo, tasaOInt, periodo, n };
+}
+
+function actualizarSimulador() {
+  const box = document.getElementById('sim-resultado');
+  const tabla = document.getElementById('sim-tabla');
+  if (!box) return;
+  const { fake, filas, tipo, tasaOInt, periodo, n } = construirSimulacionActual();
+  const res = filas._resumen;
+  const totalInt = res ? res.totalInteres : filas.reduce((s, f) => s + (f.interes || 0), 0);
+  const totalPag = res ? res.totalPagado : filas.reduce((s, f) => s + (f.cuota || 0), 0);
+  const cuotaRef = filas[0] ? filas[0].cuota : 0;
+  const esEA = tipo === 'ea_diario';
+
+  box.innerHTML = `
+    <strong>Resultado</strong><br>
+    Cuota de referencia: <strong>${formatoCOP.format(cuotaRef)}</strong>
+    (${periodo}) · ${n} cuotas<br>
+    Total intereses: <strong>${formatoCOP.format(totalInt)}</strong><br>
+    Total a pagar: <strong>${formatoCOP.format(totalPag)}</strong><br>
+    ${esEA ? `Tasa diaria ≈ <strong>${(tasaDiariaEfectiva(tasaOInt) * 100).toFixed(6)}%</strong>` : ''}
+  `;
+
+  if (tabla) {
+    tabla.innerHTML = `
+      <table style="font-size:0.82rem;">
+        <thead>
+          <tr>
+            <th>#</th>
+            ${esEA ? '<th class="text-right">Días</th><th class="text-right">Int/día</th>' : ''}
+            <th class="text-right">Interés</th>
+            <th class="text-right">Capital</th>
+            <th class="text-right">Cuota</th>
+            <th class="text-right">Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filas.map(f => `
+            <tr>
+              <td>${f.n}</td>
+              ${esEA ? `<td class="text-right">${f.dias != null ? f.dias : '—'}</td><td class="text-right">${formatoCOP.format(f.interesDiario || 0)}</td>` : ''}
+              <td class="text-right">${formatoCOP.format(f.interes || 0)}</td>
+              <td class="text-right">${formatoCOP.format(f.capital || 0)}</td>
+              <td class="text-right"><strong>${formatoCOP.format(f.cuota || 0)}</strong></td>
+              <td class="text-right">${formatoCOP.format(f.saldo || 0)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+  window._ultimaSimulacion = { fake, filas };
+}
+
+function descargarSimulacionAmortizacion() {
+  const data = window._ultimaSimulacion || (() => {
+    const s = construirSimulacionActual();
+    return { fake: s.fake, filas: s.filas };
+  })();
+  descargarAmortizacionPDFGenerico({
+    titulo: 'SIMULACIÓN — TABLA DE AMORTIZACIÓN',
+    subtitulo: 'Simulación (no es un préstamo registrado)',
+    p: data.fake,
+    filas: data.filas
+  });
+}
+
+/* ---------- Fechas manuales por cuota ---------- */
+function abrirModalFechasCuotas(prestamoId) {
+  const p = getPrestamo(clienteActualId, prestamoId);
+  if (!p) return;
+  const n = Math.max(1, p.numCuotas || 1);
+  // Base: manuales existentes o calendario automático
+  const base = (Array.isArray(p.fechasPagoManual) && p.fechasPagoManual.length)
+    ? p.fechasPagoManual
+    : generarFechasPago({ ...p, fechasPagoManual: null }, n);
+
+  const filas = [];
+  for (let i = 0; i < n; i++) {
+    const val = base[i] || '';
+    filas.push(`
+      <tr>
+        <td>Cuota ${i + 1}</td>
+        <td><input type="date" class="fecha-cuota-input" data-idx="${i}" value="${val}"></td>
+      </tr>
+    `);
+  }
+
+  mostrarModal(`
+    <h3>📆 Fechas de pago por cuota</h3>
+    <p class="muted">Define manualmente la fecha de cada cuota. Se usan para mora, recordatorios y el cálculo de días del interés EA.</p>
+    <div style="max-height:320px;overflow:auto;">
+      <table>
+        <thead><tr><th>Cuota</th><th>Fecha de pago</th></tr></thead>
+        <tbody>${filas.join('')}</tbody>
+      </table>
+    </div>
+    <div class="btn-group" style="margin-top:10px;">
+      <button class="btn btn-outline btn-sm" onclick="rellenarFechasAutomaticas(${prestamoId})">Regenerar según periodicidad</button>
+      <button class="btn btn-outline btn-sm" onclick="limpiarFechasManuales(${prestamoId})">Quitar fechas manuales</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarFechasCuotas(${prestamoId})">Guardar fechas</button>
+    </div>
+  `);
+}
+
+function rellenarFechasAutomaticas(prestamoId) {
+  const p = getPrestamo(clienteActualId, prestamoId);
+  if (!p) return;
+  const n = Math.max(1, p.numCuotas || 1);
+  const auto = generarFechasPago({ ...p, fechasPagoManual: null }, n);
+  document.querySelectorAll('.fecha-cuota-input').forEach(inp => {
+    const i = parseInt(inp.dataset.idx, 10);
+    if (auto[i]) inp.value = auto[i];
+  });
+}
+
+function limpiarFechasManuales(prestamoId) {
+  const p = getPrestamo(clienteActualId, prestamoId);
+  if (!p) return;
+  if (!confirm('¿Quitar las fechas manuales y volver al calendario automático?')) return;
+  p.fechasPagoManual = null;
+  registrarCambio('Fechas manuales eliminadas: ' + (p.descripcion || ''), { clienteId: clienteActualId, prestamoId });
+  guardar();
+  cerrarModal();
+  renderCliente();
+}
+
+function guardarFechasCuotas(prestamoId) {
+  const p = getPrestamo(clienteActualId, prestamoId);
+  if (!p) return;
+  const inputs = Array.from(document.querySelectorAll('.fecha-cuota-input'));
+  const fechas = inputs.map(inp => inp.value).filter(Boolean);
+  if (fechas.length !== inputs.length) {
+    alert('Debes indicar una fecha válida para cada cuota.');
+    return;
+  }
+  // validar orden no estrictamente requerido pero avisar si desordenado
+  for (let i = 1; i < fechas.length; i++) {
+    if (fechas[i] < fechas[i - 1]) {
+      if (!confirm('Hay fechas en orden no cronológico. ¿Guardar igual?')) return;
+      break;
+    }
+  }
+  p.fechasPagoManual = fechas;
+  if (fechas[0]) p.fechaProximoPago = fechas.find((f, idx) => {
+    // primera no pagada según cuotasDetalle si existe
+    const det = (p.cuotasDetalle || [])[idx];
+    return !det || det.estado !== 'pagado';
+  }) || fechas[0];
+
+  registrarCambio('Fechas de cuotas definidas manualmente (' + fechas.length + '): ' + (p.descripcion || ''), {
+    clienteId: clienteActualId, prestamoId
+  });
+  guardar();
+  cerrarModal();
+  renderCliente();
+  alert('Fechas guardadas. La amortización y los recordatorios usarán estas fechas.');
+}
+
+/* ---------- WhatsApp ---------- */
+function telefonoWhatsApp(tel) {
+  if (!tel) return '';
+  let t = String(tel).replace(/\D/g, '');
+  if (t.length === 10) t = '57' + t; // Colombia por defecto
+  return t;
+}
+
+function abrirWhatsAppTexto(texto, telefono) {
+  const msg = encodeURIComponent(texto);
+  const tel = telefonoWhatsApp(telefono);
+  const url = tel
+    ? `https://wa.me/${tel}?text=${msg}`
+    : `https://wa.me/?text=${msg}`;
+  window.open(url, '_blank');
+}
+
+function compartirWhatsAppCliente() {
+  const c = getCliente(clienteActualId);
+  if (!c) return;
+  const pm = estado.prestamista || {};
+  let debe = 0;
+  (c.prestamos || []).forEach(p => {
+    debe += Math.max(0, (p.montoTotal || 0) - (p.pagado || 0)) + calcularMoraPendiente(p);
+  });
+  (c.rentas || []).forEach(r => {
+    debe += calcularDeudaRenta(r).montoPendiente || 0;
+  });
+  const texto =
+    `Hola ${c.nombre},\n\n` +
+    `Te comparto el resumen de tu cuenta con ${pm.nombre || 'nosotros'}:\n` +
+    `• Total por pagar ahora: ${formatoCOP.format(debe)}\n` +
+    `• Préstamos: ${(c.prestamos || []).length}\n` +
+    `• Rentas: ${(c.rentas || []).length}\n\n` +
+    `Cualquier duda, escríbeme.`;
+  abrirWhatsAppTexto(texto, c.telefono);
+}
+
+function compartirWhatsAppPrestamo(prestamoId) {
+  const c = getCliente(clienteActualId);
+  const p = getPrestamo(clienteActualId, prestamoId);
+  if (!c || !p) return;
+  const rest = Math.max(0, (p.montoTotal || 0) - (p.pagado || 0));
+  const mora = calcularMoraPendiente(p);
+  const texto =
+    `Hola ${c.nombre},\n\n` +
+    `Estado de tu préstamo "${p.descripcion || 'Préstamo'}":\n` +
+    `• Saldo: ${formatoCOP.format(rest)}\n` +
+    (mora > 0 ? `• Mora: ${formatoCOP.format(mora)}\n` : '') +
+    `• Próximo pago: ${formatFecha(p.fechaProximoPago)}\n` +
+    `• Valor cuota aprox.: ${formatoCOP.format(p.valorCuota || 0)}\n\n` +
+    `Gracias.`;
+  abrirWhatsAppTexto(texto, c.telefono);
+}
+
+function compartirWhatsAppRenta(rentaId) {
+  const c = getCliente(clienteActualId);
+  const r = getRenta(clienteActualId, rentaId);
+  if (!c || !r) return;
+  const d = calcularDeudaRenta(r);
+  const texto =
+    `Hola ${c.nombre},\n\n` +
+    `Estado de tu renta "${r.descripcion || 'Renta'}":\n` +
+    `• Valor período: ${formatoCOP.format(r.valor || 0)}\n` +
+    `• Pendiente: ${formatoCOP.format(d.montoPendiente)}\n` +
+    `• Próximo cobro: ${formatFecha(r.fechaProximoPago || r.fechaInicio)}\n\n` +
+    `Gracias.`;
+  abrirWhatsAppTexto(texto, c.telefono);
+}
+
+/* ---------- Historial de cambios ---------- */
+function registrarCambio(detalle, meta) {
+  if (!Array.isArray(estado.historial)) estado.historial = [];
+  estado.historial.unshift({
+    id: uid(),
+    fecha: new Date().toISOString(),
+    detalle: String(detalle || ''),
+    clienteId: meta?.clienteId || null,
+    prestamoId: meta?.prestamoId || null,
+    rentaId: meta?.rentaId || null
+  });
+  // conservar últimos 300
+  if (estado.historial.length > 300) estado.historial = estado.historial.slice(0, 300);
+}
+
+function abrirHistorialCambios() {
+  const lista = Array.isArray(estado.historial) ? estado.historial : [];
+  mostrarModal(`
+    <h3>📝 Historial de cambios</h3>
+    <p class="muted">Últimas acciones registradas en este dispositivo.</p>
+    ${!lista.length ? '<div class="empty">Aún no hay cambios registrados.</div>' : `
+      <div style="max-height:360px;overflow:auto;font-size:0.88rem;">
+        <table>
+          <thead><tr><th>Fecha</th><th>Detalle</th></tr></thead>
+          <tbody>
+            ${lista.slice(0, 100).map(h => `
+              <tr>
+                <td style="white-space:nowrap;">${new Date(h.fecha).toLocaleString('es-CO')}</td>
+                <td>${esc(h.detalle)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `}
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cerrar</button>
+    </div>
+  `);
+}
+
+/* ---------- Reporte mensual ---------- */
+function abrirReporteMensual() {
+  const ahora = new Date();
+  const ym = ahora.toISOString().slice(0, 7);
+  mostrarModal(`
+    <h3>📈 Reporte mensual</h3>
+    <div class="form-row"><label>Mes</label>
+      <input id="rep-mes" type="month" value="${ym}" onchange="renderReporteMensual()"></div>
+    <div id="rep-resultado"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="cerrarModal()">Cerrar</button>
+      <button class="btn btn-primary" onclick="descargarReporteMensualPDF()">Descargar PDF</button>
+    </div>
+  `);
+  renderReporteMensual();
+}
+
+function calcularReporteMensual(ym) {
+  // ym = 'YYYY-MM'
+  let capitalCobrado = 0, interesesCobrados = 0, moraCobrada = 0, rentasCobradas = 0, totalMovs = 0;
+  const detalle = [];
+
+  estado.clientes.forEach(c => {
+    (c.prestamos || []).forEach(p => {
+      (p.movimientos || []).forEach(m => {
+        const f = (m.fechaPago || '').slice(0, 7);
+        if (f !== ym) return;
+        const monto = m.monto || 0;
+        const mora = m.moraIncluida || 0;
+        const neto = Math.max(0, monto - mora);
+        // Heurística: primero intereses restantes del préstamo, luego capital
+        const intPact = p.intereses || 0;
+        // no tenemos split exacto; aproximar: si tipo sin interés todo es capital
+        let aInt = 0, aCap = neto;
+        if (p.tipoInteres === 'sin_interes') {
+          aCap = neto; aInt = 0;
+        } else if (p.tipoInteres === 'ea_diario') {
+          // sin desglose por movimiento: 30% interés / 70% capital como estimación blanda
+          // Mejor: usar nota o no estimar — reportar total y mora por separado
+          aInt = 0;
+          aCap = neto;
+        } else {
+          aInt = 0;
+          aCap = neto;
+        }
+        capitalCobrado += aCap;
+        interesesCobrados += aInt;
+        moraCobrada += mora;
+        totalMovs += monto;
+        detalle.push({
+          fecha: m.fechaPago,
+          cliente: c.nombre,
+          concepto: p.descripcion || 'Préstamo',
+          monto, mora, tipo: 'préstamo'
+        });
+      });
+    });
+    (c.rentas || []).forEach(r => {
+      (r.movimientos || []).forEach(m => {
+        const f = (m.fechaPago || '').slice(0, 7);
+        if (f !== ym) return;
+        rentasCobradas += m.monto || 0;
+        totalMovs += m.monto || 0;
+        detalle.push({
+          fecha: m.fechaPago,
+          cliente: c.nombre,
+          concepto: r.descripcion || 'Renta',
+          monto: m.monto || 0,
+          mora: 0,
+          tipo: 'renta'
+        });
+      });
+    });
+  });
+
+  return { capitalCobrado, interesesCobrados, moraCobrada, rentasCobradas, totalMovs, detalle };
+}
+
+function renderReporteMensual() {
+  const ym = document.getElementById('rep-mes')?.value || hoy().slice(0, 7);
+  const r = calcularReporteMensual(ym);
+  const box = document.getElementById('rep-resultado');
+  if (!box) return;
+  box.innerHTML = `
+    <div class="note">
+      <strong>Cobrado en ${ym}</strong><br>
+      Total movimientos: <strong>${formatoCOP.format(r.totalMovs)}</strong><br>
+      Capital / abonos préstamos: <strong>${formatoCOP.format(r.capitalCobrado)}</strong><br>
+      Mora cobrada: <strong>${formatoCOP.format(r.moraCobrada)}</strong><br>
+      Rentas cobradas: <strong>${formatoCOP.format(r.rentasCobradas)}</strong>
+    </div>
+    ${r.detalle.length ? `
+      <div style="max-height:240px;overflow:auto;margin-top:10px;">
+        <table style="font-size:0.85rem;">
+          <thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th class="text-right">Monto</th></tr></thead>
+          <tbody>
+            ${r.detalle.slice().sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).map(d => `
+              <tr>
+                <td>${formatFecha(d.fecha)}</td>
+                <td>${esc(d.cliente)}</td>
+                <td>${esc(d.concepto)} <span class="chip">${d.tipo}</span></td>
+                <td class="text-right">${formatoCOP.format(d.monto)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : '<p class="muted">Sin movimientos en este mes.</p>'}
+  `;
+  window._ultimoReporte = { ym, ...r };
+}
+
+function descargarReporteMensualPDF() {
+  const data = window._ultimoReporte || calcularReporteMensual(hoy().slice(0, 7));
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(14);
+  doc.setFont(undefined, 'bold');
+  doc.text('REPORTE MENSUAL DE COBROS', 105, 18, { align: 'center' });
+  doc.setFontSize(10);
+  doc.setFont(undefined, 'normal');
+  doc.text('Mes: ' + (data.ym || ''), 14, 28);
+  doc.text('Total: ' + formatoCOP.format(data.totalMovs || 0), 14, 34);
+  doc.text('Préstamos (abonos): ' + formatoCOP.format(data.capitalCobrado || 0), 14, 40);
+  doc.text('Mora: ' + formatoCOP.format(data.moraCobrada || 0), 14, 46);
+  doc.text('Rentas: ' + formatoCOP.format(data.rentasCobradas || 0), 14, 52);
+  let y = 62;
+  doc.setFont(undefined, 'bold');
+  doc.text('Detalle', 14, y);
+  y += 6;
+  doc.setFont(undefined, 'normal');
+  doc.setFontSize(8);
+  (data.detalle || []).forEach(d => {
+    if (y > 280) { doc.addPage(); y = 20; }
+    doc.text(`${formatFecha(d.fecha)}  ${d.cliente}  ${d.concepto}  ${formatoCOP.format(d.monto)}`, 14, y);
+    y += 5;
+  });
+  doc.save(`reporte_${data.ym || 'mes'}.pdf`);
+}
+
+/* ---------- PWA ---------- */
+function instalarPWA() {
+  try {
+    const manifest = {
+      name: 'Sistema de Préstamos',
+      short_name: 'Préstamos',
+      description: 'Control de préstamos, rentas y mora',
+      start_url: '.',
+      display: 'standalone',
+      background_color: '#f0f2f5',
+      theme_color: '#1a73e8',
+      lang: 'es',
+      icons: [{
+        src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect fill="#1a73e8" width="128" height="128" rx="24"/><text x="64" y="84" text-anchor="middle" font-size="72" fill="white">$</text></svg>'),
+        sizes: '128x128',
+        type: 'image/svg+xml',
+        purpose: 'any maskable'
+      }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.getElementById('app-manifest');
+    if (link) link.setAttribute('href', url);
+
+    // Service worker solo funciona en http/https (no en file://)
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      const swCode = `
+        const CACHE = 'prestamos-v1';
+        self.addEventListener('install', e => {
+          e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'])));
+          self.skipWaiting();
+        });
+        self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
+        self.addEventListener('fetch', e => {
+          e.respondWith(
+            caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+              const copy = res.clone();
+              caches.open(CACHE).then(c => c.put(e.request, copy));
+              return res;
+            }).catch(() => caches.match('./')))
+          );
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+  } catch (e) {
+    console.warn('PWA setup:', e);
+  }
+}
+
+/* ---------- Inicio ---------- */
+cargar();
+if (!Array.isArray(estado.historial)) estado.historial = [];
+renderMain();
+instalarPWA();
+</script>
+</body>
+</html>
+
+
+
